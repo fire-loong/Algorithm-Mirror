@@ -29,6 +29,7 @@ import com.algorithmmirror.experiment.Replay
 import com.algorithmmirror.experiment.evaluateExamples
 import com.algorithmmirror.ui.BinaryLab
 import com.algorithmmirror.ui.HomeScreen
+import com.algorithmmirror.ui.LinkedLab
 import com.algorithmmirror.ui.MirrorTheme
 import com.algorithmmirror.ui.VerificationScreen
 
@@ -89,18 +90,25 @@ private fun MirrorApp() {
     var replay by rememberSaveable(stateSaver = ReplaySaver) { mutableStateOf(Replay()) }
     var testRun by rememberSaveable(stateSaver = ExampleRunSaver) { mutableStateOf<ExampleRun?>(null) }
     var verifying by rememberSaveable { mutableStateOf(false) }
+    var showLinkedLab by rememberSaveable { mutableStateOf(false) }
     var answers by rememberSaveable(stateSaver = VerificationAnswerSaver) {
         mutableStateOf<Map<String, String>>(emptyMap())
     }
     val trace = remember(example, condition) { example.trace(condition) }
 
-    BackHandler(route != null) {
-        if (verifying) verifying = false else route = null
+    BackHandler(route != null || showLinkedLab) {
+        when {
+            showLinkedLab -> showLinkedLab = false
+            verifying -> verifying = false
+            else -> route = null
+        }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             val entry = route
-            if (entry == null) {
+            if (showLinkedLab) {
+                LinkedLab(onBack = { showLinkedLab = false })
+            } else if (entry == null) {
                 HomeScreen(
                     resumeLabel = "${example.label} · 第 ${replay.step + 1} 步",
                     onResume = { route = lastEntry },
@@ -122,6 +130,7 @@ private fun MirrorApp() {
                         testRun = ExampleRun(condition, evaluateExamples(condition))
                         answers = emptyMap()
                     },
+                    onLinked = { showLinkedLab = true },
                 )
             } else if (verifying) {
                 VerificationScreen(

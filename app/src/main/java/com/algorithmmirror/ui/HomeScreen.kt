@@ -34,6 +34,7 @@ internal fun HomeScreen(
     onResume: () -> Unit,
     onCourse: () -> Unit,
     onTraining: () -> Unit,
+    onLinked: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val showColumns = maxWidth >= 650.dp
@@ -66,6 +67,7 @@ internal fun HomeScreen(
                 EntryCard("课程学习", "回放查找步骤，同步查看变量和代码。", onCourse)
                 EntryCard("竞赛训练", "用单元素反例检查闭区间的循环条件。", onTraining)
             }
+            EntryCard("链表反转", "连接指针，检查后继节点是否仍然可达。", onLinked)
         }
     }
 }

@@ -40,6 +40,7 @@ import com.algorithmmirror.experiment.BinaryTrace
 import com.algorithmmirror.experiment.ExampleRun
 import com.algorithmmirror.experiment.LoopCondition
 import com.algorithmmirror.experiment.Replay
+import com.algorithmmirror.experiment.binarySearchCode
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -107,7 +108,7 @@ internal fun BinaryLab(
         }
     }
     val codeAndTests: @Composable () -> Unit = {
-        WorkPanel { CodePanel(trace.condition, frame.action.codeLine) }
+        WorkPanel { CodePanel(binarySearchCode(trace.condition), frame.action.codeLine) }
         WorkPanel {
             BoundaryTests(trace.condition, testRun, onChange = {
                 playing = false
@@ -177,7 +178,7 @@ private fun ExamplePicker(example: BinaryExample, onChoose: (BinaryExample) -> U
 }
 
 @Composable
-private fun ReplayControls(
+internal fun ReplayControls(
     step: Int,
     lastStep: Int,
     playing: Boolean,

@@ -36,19 +36,18 @@ import com.algorithmmirror.experiment.BinaryExample
 import com.algorithmmirror.experiment.ExampleRun
 import com.algorithmmirror.experiment.LoopCondition
 import com.algorithmmirror.experiment.PredictionAttempt
-import com.algorithmmirror.experiment.binarySearchCode
 import com.algorithmmirror.experiment.evaluateExamples
 
 @Composable
-internal fun CodePanel(condition: LoopCondition, activeLine: Int) {
+internal fun CodePanel(lines: List<String>, activeLine: Int, title: String = "C++ 示例代码") {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("C++ 示例代码", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text("第 $activeLine 行", color = Mint, style = MaterialTheme.typography.bodyMedium)
     }
     Spacer(Modifier.height(8.dp))
     Surface(Modifier.fillMaxWidth(), color = Ink, shape = RoundedCornerShape(10.dp)) {
         Column(Modifier.horizontalScroll(rememberScrollState()).width(IntrinsicSize.Max).padding(vertical = 6.dp)) {
-            binarySearchCode(condition).forEachIndexed { index, line ->
+            lines.forEachIndexed { index, line ->
                 val isActive = index + 1 == activeLine
                 Row(
                     Modifier.fillMaxWidth().background(if (isActive) MintPanel else Ink)
