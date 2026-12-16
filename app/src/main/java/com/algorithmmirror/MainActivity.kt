@@ -28,6 +28,7 @@ import com.algorithmmirror.experiment.PredictionAttempt
 import com.algorithmmirror.experiment.Replay
 import com.algorithmmirror.experiment.evaluateExamples
 import com.algorithmmirror.ui.BinaryLab
+import com.algorithmmirror.ui.GraphLab
 import com.algorithmmirror.ui.HomeScreen
 import com.algorithmmirror.ui.LinkedLab
 import com.algorithmmirror.ui.MirrorTheme
@@ -48,6 +49,8 @@ private enum class Entry(val label: String) {
     COURSE("课程学习"),
     TRAINING("竞赛训练"),
 }
+
+private enum class CourseLab { LINKED, GRAPH }
 
 private val ReplaySaver = listSaver<Replay, Int>(
     save = { replay ->
@@ -90,15 +93,15 @@ private fun MirrorApp() {
     var replay by rememberSaveable(stateSaver = ReplaySaver) { mutableStateOf(Replay()) }
     var testRun by rememberSaveable(stateSaver = ExampleRunSaver) { mutableStateOf<ExampleRun?>(null) }
     var verifying by rememberSaveable { mutableStateOf(false) }
-    var showLinkedLab by rememberSaveable { mutableStateOf(false) }
+    var courseLab by rememberSaveable { mutableStateOf<CourseLab?>(null) }
     var answers by rememberSaveable(stateSaver = VerificationAnswerSaver) {
         mutableStateOf<Map<String, String>>(emptyMap())
     }
     val trace = remember(example, condition) { example.trace(condition) }
 
-    BackHandler(route != null || showLinkedLab) {
+    BackHandler(route != null || courseLab != null) {
         when {
-            showLinkedLab -> showLinkedLab = false
+            courseLab != null -> courseLab = null
             verifying -> verifying = false
             else -> route = null
         }
@@ -106,8 +109,10 @@ private fun MirrorApp() {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             val entry = route
-            if (showLinkedLab) {
-                LinkedLab(onBack = { showLinkedLab = false })
+            if (courseLab == CourseLab.LINKED) {
+                LinkedLab(onBack = { courseLab = null })
+            } else if (courseLab == CourseLab.GRAPH) {
+                GraphLab(onBack = { courseLab = null })
             } else if (entry == null) {
                 HomeScreen(
                     resumeLabel = "${example.label} · 第 ${replay.step + 1} 步",
@@ -130,7 +135,8 @@ private fun MirrorApp() {
                         testRun = ExampleRun(condition, evaluateExamples(condition))
                         answers = emptyMap()
                     },
-                    onLinked = { showLinkedLab = true },
+                    onLinked = { courseLab = CourseLab.LINKED },
+                    onGraph = { courseLab = CourseLab.GRAPH },
                 )
             } else if (verifying) {
                 VerificationScreen(

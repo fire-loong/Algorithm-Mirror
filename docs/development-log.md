@@ -65,3 +65,9 @@
 
 - Android 增加独立链表实验。连线、指针、可达性与 C++ 示例高亮由同一份轨迹计算，支持从步骤回退和点击改链。保存后继与漏保存两种模式使用同一数组。
 - 打包、签名、11 项原 Android 测试及 4 项新增测试通过，Lint 无问题。V2352A（Android 16）实测拒绝错误连线、漏保存时实际标记三个失联节点、回退恢复以及正确播放到 `11 → 8 → 5 → 2`。[链表验收步骤](advanced-labs.md)
+
+## 11 · BFS 和 Dijkstra 对比实验（T06）
+
+- 新增固定三节点图及可编辑的非负边权。参考轨迹分别使用 FIFO 和优先队列，显示距离更新、队列内容、选中的边和终止路径。支持回退、图形缩放及触屏选边。
+- 在 Windows 使用 Gradle 8.10.2 执行 `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug`，构建成功、20 项 Android 单元测试全部通过、Lint 无问题，APK 签名通过。本次 Debug APK 的 SHA-256 为 `1761d7948ad449238cacead5d2d63047cb9ffc6d09926858c27f9fa8cc248751`。
+- V2352A（Android 16）实测从 100% 放大到 120% 再缩回，点击图中 A—C 后将权重加到 2 再改回 1。BFS 得到 `A → B`，回退并重放结果一致。Dijkstra 得到 `A → C → B`，权重和为 2。[操作与真机证据](advanced-labs.md)

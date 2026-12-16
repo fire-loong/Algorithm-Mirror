@@ -37,6 +37,7 @@ adb shell am start -n com.algorithmmirror/.MainActivity
 - **继续二分查找**恢复当前应用会话的最近一次实验进度。横屏可同时查看轨迹和代码，代码支持横向滚动。
 - 在实验页选择 **理解核对**，可离线完成边界、区间方向和换题复核，并修改已有作答。Debug APK 可通过本地服务请求候选诊断。[连接方式与模型状态](docs/diagnosis.md)
 - **链表反转**展示 `previous`、`current`、`next` 和节点可达性。可点击选择连线并对比保存后继与漏保存的轨迹。
+- **图最短路径**在同一张图对比 BFS 与 Dijkstra。可点击选边、修改权重、缩放图形，并查看队列、距离更新和代码联动。[链表与图实验](docs/advanced-labs.md)
 
 更多操作见[首轮验收流程](docs/android-verification.md)，依赖来源见[第三方组件](docs/third-party.md)。
 

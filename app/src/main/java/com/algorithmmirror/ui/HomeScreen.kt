@@ -35,6 +35,7 @@ internal fun HomeScreen(
     onCourse: () -> Unit,
     onTraining: () -> Unit,
     onLinked: () -> Unit,
+    onGraph: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val showColumns = maxWidth >= 650.dp
@@ -63,11 +64,16 @@ internal fun HomeScreen(
                     EntryCard("课程学习", "回放查找步骤，同步查看变量和代码。", onCourse, Modifier.weight(1f))
                     EntryCard("竞赛训练", "用单元素反例检查闭区间的循环条件。", onTraining, Modifier.weight(1f))
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    EntryCard("链表反转", "连接指针，检查后继节点是否仍然可达。", onLinked, Modifier.weight(1f))
+                    EntryCard("图最短路径", "切换 BFS 和 Dijkstra，比较边数与权重和。", onGraph, Modifier.weight(1f))
+                }
             } else {
                 EntryCard("课程学习", "回放查找步骤，同步查看变量和代码。", onCourse)
                 EntryCard("竞赛训练", "用单元素反例检查闭区间的循环条件。", onTraining)
+                EntryCard("链表反转", "连接指针，检查后继节点是否仍然可达。", onLinked)
+                EntryCard("图最短路径", "切换 BFS 和 Dijkstra，比较边数与权重和。", onGraph)
             }
-            EntryCard("链表反转", "连接指针，检查后继节点是否仍然可达。", onLinked)
         }
     }
 }
