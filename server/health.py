@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 from .diagnosis import assess
+from .model_diagnosis import with_model
 
 
 MAX_DIAGNOSIS_BYTES = 8192
@@ -39,7 +40,13 @@ class HealthHandler(BaseHTTPRequestHandler):
             body = self.rfile.read(size)
             if len(body) != size:
                 raise ValueError("诊断记录不完整")
-            report = assess(json.loads(body.decode("utf-8")))
+            payload = json.loads(body.decode("utf-8"))
+            use_model = payload.pop("use_model", False) if isinstance(payload, dict) else False
+            if type(use_model) is not bool:
+                raise ValueError("use_model 必须为布尔值")
+            report = assess(payload)
+            if use_model:
+                report = with_model(report)
         except (json.JSONDecodeError, UnicodeError, RecursionError):
             self.send_json(HTTPStatus.BAD_REQUEST, {"error": "诊断请求不是有效 JSON"})
         except ValueError as error:

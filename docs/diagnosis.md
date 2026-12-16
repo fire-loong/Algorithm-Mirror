@@ -19,4 +19,19 @@
 - 校验后返回 `observed_facts`、`candidate_causes`、`evidence_refs`、`next_question`、`confidence`、`unresolved`。执行结果和答案由程序推导，候选仍保持待确认。
 - 纠正答案时用同一个任务编号更新 `answers` 后重新提交。撤销操作后提交当前仍有效的操作，事实及引用会重新生成。接口使用本次提交的数据计算结果。
 
-命令行测试可以使用 `python -m unittest discover -s tests -p "test_diagnosis.py" -v`。HTTP 验收包括拒绝无效 JSON、超大请求和伪造执行证据。
+## 可选 AI 建议
+
+在**运行服务端的环境**中配置有效的 `MODEL_API_KEY`，可选 `MODEL_NAME`，默认 `gpt-5.4-mini`。请求中显式加入 `"use_model": true`。没有该选项时使用本地规则；没有可引用的观察时不会向模型发出请求。
+
+模型请求只包含支撑候选的事实编号、类型、选项或数值，以及可选候选编号和引用。服务端用 OpenAI Responses API 的结构化输出，并设置 `store: false`。模型可以重排已有候选。服务端校验每条引用，直接提供事实、置信状态、待核对状态和程序选出的下一题。[Responses 结构化输出](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses)
+
+超时、无效响应、拒答、服务不可用及未配置密钥时，`source` 为 `rules`，仍返回练习。通过 `model_status` 可区分具体状态。鉴权失败返回 `http_401`，接口仍返回本地结果。
+
+命令行测试可以使用 `python -m unittest discover -s tests -p "test_diagnosis.py" -v`。HTTP 验收包括拒绝无效 JSON、超大请求和伪造执行证据。模型模拟测试使用 `python -m unittest discover -s tests -p "test_model_diagnosis.py" -v`。
+
+配置有效服务端凭据后执行在线测试。测试只使用合成示例，并要求收到实际模型结果。
+
+```powershell
+$env:RUN_LIVE_MODEL_TEST = '1'
+python -m unittest discover -s tests -p "test_model_live.py" -v
+```

@@ -86,6 +86,7 @@ class Diagnosis:
     unresolved: bool
     source: str = "rules"
     model_status: str = "not_requested"
+    model: str | None = None
 
 
 def _simulate(case: BinaryCase, condition: str) -> tuple[int, dict[int, str]]:

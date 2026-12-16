@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer
 from threading import Thread
 import json
 import unittest
+from unittest.mock import patch
 
 from server.health import HealthHandler
 
@@ -60,3 +61,17 @@ class HealthTest(unittest.TestCase):
                 response = connection.getresponse()
                 self.assertEqual(response.status, expected_status)
                 self.assertIn("error", json.load(response))
+
+    @patch.dict("os.environ", {"MODEL_API_KEY": ""})
+    def test_model_request_without_key_returns_rule_evidence(self):
+        payload = {
+            "values": [5], "target": 5, "condition": "strict", "operations": [],
+            "tested_condition": "strict", "answers": {}, "use_model": True,
+        }
+        with health_connection() as connection:
+            connection.request("POST", "/diagnosis", json.dumps(payload), {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            data = json.load(response)
+            self.assertEqual((data["source"], data["model_status"]), ("rules", "unconfigured"))
+            self.assertEqual(data["next_question"]["id"], "boundary_single")
