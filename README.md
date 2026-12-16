@@ -50,7 +50,11 @@ python -m server.health
 
 01 至 04 号文档为设计和试用草案。提交前须按实际完成情况更新，并检查匿名要求。
 
-当前版本只执行内置的二分查找模型。自定义 C++ 编译与执行、随机反例搜索、AI 诊断、链表与图实验、模拟面试及学生试用留待后续阶段。
+## 本地 C++ 测试
+
+Windows 环境可通过 `python -m server.judge check strict-boundary --values 5 --target 5` 编译预置程序并复现单元素错误。需要已配置 MSVC 的 x64 Native Tools 环境。输入格式、资源限制和结果说明见 [C++ 本地验证](docs/cpp-verification.md)。
+
+Android 当前使用离线 Kotlin 轨迹和内置二分查找模型。自定义 C++ 编译与执行、随机反例搜索、AI 诊断、链表与图实验、模拟面试及学生试用留待后续阶段。
 
 ## 赛事依据
 
