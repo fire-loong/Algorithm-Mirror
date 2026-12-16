@@ -54,3 +54,9 @@
 - 二分查找实验增加「理解核对」。Android 与服务端读取同一套任务模板，Android 使用本地算法轨迹核对答案。作答可在同一实验内查看与修改。
 - 使用本机 Gradle 8.10.2 运行 `gradle.bat --offline --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`。首次 Lint 提示回环域名节点缺少 `includeSubdomains`，补全后复跑成功。11 项 JVM 测试通过，Lint 无问题，Debug APK 签名通过。Release 合并清单验证未引入 Debug 回环网络配置。
 - Debug APK 的 SHA-256 为 `4a2a26249674fd2fe7824d76fe7f3e453a34121bfcc85921f04130810df5384e`。V2352A（Android 16）唤醒后覆盖安装成功。实测离线完成三题、看到错答反馈并更正答案。通过临时 `adb reverse` 连通本地服务，无密钥时返回规则反馈及单元素证据，验证后已移除本次转发。[真机验收截图](screenshots/phone-diagnosis.png)
+
+## 09 · 讯飞接口验证与诊断补验
+
+- 对提供的接口使用合成文本与图像。三款星火文本、三款 OCR、一款向量和一款重排样例通过。MaaS 星火视觉未识别本次颜色标记，独立 WebSocket 两次返回 HTTP 401 签名不匹配。[模型结果与运行方式](spark-verification.md)
+- 通过 `MODEL_PROVIDER=xfyun-maas` 接入 `spark-x2.6`。MaaS 和 OpenAI 分别读取各自的服务端密钥。候选 JSON 仍由本地检查证据引用。
+- 在 MSVC 环境运行完整后端套件，35 项通过，在线测试默认跳过。使用环境中的本次 MaaS 凭据显式执行在线集成测试，最终请求通过。7 项模型适配测试复跑通过，涵盖凭据隔离和截断处理。

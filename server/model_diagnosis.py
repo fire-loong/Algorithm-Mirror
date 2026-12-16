@@ -1,7 +1,8 @@
-"""OpenAI Responses 适配器，只允许模型重排有依据的候选。"""
+"""模型适配器，只允许模型重排有依据的候选。"""
 
 import json
 import os
+import re
 from dataclasses import replace
 from http.client import HTTPException
 from threading import BoundedSemaphore
@@ -12,7 +13,9 @@ from .diagnosis import Diagnosis
 
 
 _RESPONSES_URL = "https://api.openai.com/v1/responses"
+_MAAS_CHAT_URL = "https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions"
 DEFAULT_MODEL = "gpt-5.4-mini"
+MAAS_DEFAULT_MODEL = "spark-x2.6"
 _MAX_RESPONSE_BYTES = 65536
 _TIMEOUT_SECONDS = 8
 _ACTIVE_REQUESTS = BoundedSemaphore(2)
@@ -97,6 +100,60 @@ def _response_text(response: dict) -> str:
     return text[0]
 
 
+def _chat_text(response: dict) -> str:
+    choices = response.get("choices")
+    if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
+        raise _ModelFailure("invalid_response")
+    choice = choices[0]
+    message = choice.get("message")
+    if not isinstance(message, dict):
+        raise _ModelFailure("invalid_response")
+    if message.get("refusal") or choice.get("finish_reason") == "content_filter":
+        raise _ModelFailure("refused")
+    if choice.get("finish_reason") != "stop" or not isinstance(message.get("content"), str):
+        raise _ModelFailure("invalid_response")
+    text = message["content"].strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*(\{[\s\S]*\})\s*```", text, re.IGNORECASE)
+    return fenced[1] if fenced else text
+
+
+def _make_request(provider: str, key: str, model: str, model_input: dict) -> Request:
+    prompt_input = json.dumps(model_input, ensure_ascii=False)
+    if provider == "xfyun-maas":
+        url = _MAAS_CHAT_URL
+        format_example = '{"candidate_causes":[{"id":"受支持的编号","evidence_refs":["允许的编号"]}]}'
+        body = {
+            "model": model,
+            "stream": False,
+            "max_completion_tokens": 700,
+            "thinking": {"type": "disabled"},
+            "messages": [
+                {"role": "system", "content": f"{_PROMPT} 只返回以下形状的 JSON 对象。{format_example}"},
+                {"role": "user", "content": prompt_input},
+            ],
+        }
+    else:
+        url = _RESPONSES_URL
+        body = {
+            "model": model,
+            "store": False,
+            "max_output_tokens": 400,
+            "input": [
+                {"role": "developer", "content": _PROMPT},
+                {"role": "user", "content": prompt_input},
+            ],
+            "text": {"format": {
+                "type": "json_schema", "name": "candidate_diagnosis", "strict": True, "schema": _SCHEMA,
+            }},
+        }
+    request = Request(
+        url, data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"}, method="POST",
+    )
+    request.add_unredirected_header("Authorization", f"Bearer {key}")
+    return request
+
+
 def _ranked_ids(text: str, allowed: dict[str, tuple[str, ...]]) -> list[str]:
     try:
         data = json.loads(text)
@@ -127,13 +184,19 @@ def _ranked_ids(text: str, allowed: dict[str, tuple[str, ...]]) -> list[str]:
 def with_model(report: Diagnosis) -> Diagnosis:
     if not report.candidate_causes:
         return replace(report, model_status="insufficient_evidence")
-    key = os.environ.get("MODEL_API_KEY", "").strip()
+    provider = os.environ.get("MODEL_PROVIDER", "").strip() or "openai"
+    if provider not in {"openai", "xfyun-maas"}:
+        return replace(report, model_status="unsupported_provider")
+    maas = provider == "xfyun-maas"
+    key_env = "MAAS_API_KEY" if maas else "MODEL_API_KEY"
+    model_env = "MAAS_MODEL_NAME" if maas else "MODEL_NAME"
+    key = os.environ.get(key_env, "").strip()
     if not key or key == "invalid-placeholder":
         return replace(report, model_status="unconfigured")
     if not _ACTIVE_REQUESTS.acquire(blocking=False):
         return replace(report, model_status="busy")
     try:
-        model = os.environ.get("MODEL_NAME", "").strip() or DEFAULT_MODEL
+        model = os.environ.get(model_env, "").strip() or (MAAS_DEFAULT_MODEL if maas else DEFAULT_MODEL)
         candidates = {cause.id: cause for cause in report.candidate_causes}
         allowed = {cause.id: cause.evidence_refs for cause in candidates.values()}
         model_input = {
@@ -143,24 +206,8 @@ def with_model(report: Diagnosis) -> Diagnosis:
             ],
             "allowed_candidates": allowed,
         }
-        body = {
-            "model": model,
-            "store": False,
-            "max_output_tokens": 400,
-            "input": [
-                {"role": "developer", "content": _PROMPT},
-                {"role": "user", "content": json.dumps(model_input, ensure_ascii=False)},
-            ],
-            "text": {"format": {
-                "type": "json_schema", "name": "candidate_diagnosis", "strict": True, "schema": _SCHEMA,
-            }},
-        }
-        request = Request(
-            _RESPONSES_URL, data=json.dumps(body).encode("utf-8"),
-            headers={"Content-Type": "application/json"}, method="POST",
-        )
-        request.add_unredirected_header("Authorization", f"Bearer {key}")
-        ranking = _ranked_ids(_response_text(_post(request)), allowed)
+        response = _post(_make_request(provider, key, model, model_input))
+        ranking = _ranked_ids(_chat_text(response) if maas else _response_text(response), allowed)
         prioritized = tuple(candidates[cause] for cause in ranking)
         remaining = tuple(cause for cause in report.candidate_causes if cause.id not in ranking)
         return replace(report, candidate_causes=prioritized + remaining, source="model", model_status="used", model=model)

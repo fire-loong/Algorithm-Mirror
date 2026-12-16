@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from server.diagnosis import assess
-from server.model_diagnosis import DEFAULT_MODEL, with_model
+from server.model_diagnosis import DEFAULT_MODEL, MAAS_DEFAULT_MODEL, with_model
 
 
 _DEMO = {
@@ -84,4 +84,34 @@ class ModelDiagnosisTest(unittest.TestCase):
         self.assertEqual(with_model(self.report).model_status, "unconfigured")
         no_evidence = assess({**_DEMO, "tested_condition": None, "operations": []})
         self.assertEqual(with_model(no_evidence).model_status, "insufficient_evidence")
+        post.assert_not_called()
+
+    @patch.dict(os.environ, {
+        "MODEL_PROVIDER": "xfyun-maas", "MODEL_API_KEY": "other-provider",
+        "MAAS_API_KEY": "maas-fixture", "MAAS_MODEL_NAME": "",
+    })
+    @patch("server.model_diagnosis._post")
+    def test_maas_uses_its_own_key_and_checks_chat_output(self, post):
+        post.return_value = {"choices": [{
+            "finish_reason": "stop",
+            "message": {"content": '```json\n{"candidate_causes":[{"id":"possible_slip","evidence_refs":["operation-1"]}]}\n```'},
+        }]}
+        report = with_model(self.report)
+        self.assertEqual((report.model_status, report.model), ("used", MAAS_DEFAULT_MODEL))
+        self.assertEqual(report.observed_facts, self.report.observed_facts)
+        self.assertTrue(report.unresolved)
+        request = post.call_args.args[0]
+        self.assertEqual(request.full_url, "https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions")
+        self.assertEqual(request.get_header("Authorization"), "Bearer maas-fixture")
+        body = json.loads(request.data)
+        self.assertNotIn("response_format", body)
+        self.assertEqual(body["thinking"], {"type": "disabled"})
+        self.assertNotIn("other-provider", request.data.decode())
+        post.return_value["choices"][0]["finish_reason"] = "length"
+        self.assertEqual(with_model(self.report).model_status, "invalid_response")
+
+    @patch.dict(os.environ, {"MODEL_PROVIDER": "xfyun-maas", "MODEL_API_KEY": "other-provider", "MAAS_API_KEY": ""})
+    @patch("server.model_diagnosis._post")
+    def test_maas_does_not_fall_back_to_openai_credentials(self, post):
+        self.assertEqual(with_model(self.report).model_status, "unconfigured")
         post.assert_not_called()

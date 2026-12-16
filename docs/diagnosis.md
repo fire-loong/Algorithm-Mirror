@@ -21,9 +21,16 @@
 
 ## 可选 AI 建议
 
-在**运行服务端的环境**中配置有效的 `MODEL_API_KEY`，可选 `MODEL_NAME`，默认 `gpt-5.4-mini`。请求中显式加入 `"use_model": true`。没有该选项时使用本地规则；没有可引用的观察时不会向模型发出请求。
+在**运行服务端的环境**中配置所用供应商的凭据。请求中显式加入 `"use_model": true`。没有该选项时使用本地规则；没有可引用的观察时不会向模型发出请求。
 
-模型请求只包含支撑候选的事实编号、类型、选项或数值，以及可选候选编号和引用。服务端用 OpenAI Responses API 的结构化输出，并设置 `store: false`。模型可以重排已有候选。服务端校验每条引用，直接提供事实、置信状态、待核对状态和程序选出的下一题。[Responses 结构化输出](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses)
+| `MODEL_PROVIDER` | 凭据环境变量 | 可选模型变量 | 默认模型 |
+| --- | --- | --- | --- |
+| `openai`（默认） | `MODEL_API_KEY` | `MODEL_NAME` | `gpt-5.4-mini` |
+| `xfyun-maas` | `MAAS_API_KEY` | `MAAS_MODEL_NAME` | `spark-x2.6` |
+
+将 `MAAS_API_KEY` 设为平台密钥本身，服务会添加请求头。讯飞通过 Chat Completions 返回候选 JSON 并由现有本地验证器检查。关闭深度思考以给短格式诊断留出预算。当前模型实测范围见 [讯飞接口验收](spark-verification.md)。[讯飞 Chat 协议](https://maas.xfyun.cn/document/guide/3%E3%80%81API%20%E6%8E%A5%E5%8F%A3/3.1%20%E6%98%9F%E7%81%AB%E6%A8%A1%E5%9E%8B%20API/3.1.1%20Chat.html)
+
+模型请求只包含支撑候选的事实编号、类型、选项或数值，以及可选候选编号和引用。OpenAI 路径使用 Responses API 的结构化输出，并设置 `store: false`。模型可以重排已有候选。服务端校验每条引用，直接提供事实、置信状态、待核对状态和程序选出的下一题。[Responses 结构化输出](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses)
 
 超时、无效响应、拒答、服务不可用及未配置密钥时，`source` 为 `rules`，仍返回练习。通过 `model_status` 可区分具体状态。鉴权失败返回 `http_401`，接口仍返回本地结果。
 
