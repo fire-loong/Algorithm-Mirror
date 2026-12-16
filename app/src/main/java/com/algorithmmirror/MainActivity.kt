@@ -1,0 +1,134 @@
+package com.algorithmmirror
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.algorithmmirror.experiment.BinaryExample
+import com.algorithmmirror.experiment.ExampleResult
+import com.algorithmmirror.experiment.ExampleRun
+import com.algorithmmirror.experiment.LoopCondition
+import com.algorithmmirror.experiment.Prediction
+import com.algorithmmirror.experiment.PredictionAttempt
+import com.algorithmmirror.experiment.Replay
+import com.algorithmmirror.experiment.evaluateExamples
+import com.algorithmmirror.ui.BinaryLab
+import com.algorithmmirror.ui.HomeScreen
+import com.algorithmmirror.ui.MirrorTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.rgb(11, 17, 26)),
+        )
+        setContent { MirrorTheme { MirrorApp() } }
+    }
+}
+
+private enum class Entry(val label: String) {
+    COURSE("课程学习"),
+    TRAINING("竞赛训练"),
+}
+
+private val ReplaySaver = listSaver<Replay, Int>(
+    save = { replay ->
+        listOf(replay.step) + replay.attempts.flatMap {
+            listOf(it.step, it.selection.ordinal, it.expected.ordinal)
+        }
+    },
+    restore = { saved ->
+        Replay(saved.first(), saved.drop(1).chunked(3).map { (step, selection, expected) ->
+            PredictionAttempt(step, Prediction.entries[selection], Prediction.entries[expected])
+        })
+    },
+)
+
+private val ExampleRunSaver = listSaver<ExampleRun?, Int>(
+    save = { run ->
+        run?.let { listOf(it.condition.ordinal) + it.results.map(ExampleResult::actual) }.orEmpty()
+    },
+    restore = { saved ->
+        saved.firstOrNull()?.let { condition ->
+            ExampleRun(
+                LoopCondition.entries[condition],
+                BinaryExample.entries.zip(saved.drop(1), ::ExampleResult),
+            )
+        }
+    },
+)
+
+@Composable
+private fun MirrorApp() {
+    var route by rememberSaveable { mutableStateOf<Entry?>(null) }
+    var lastEntry by rememberSaveable { mutableStateOf(Entry.COURSE) }
+    var example by rememberSaveable { mutableStateOf(BinaryExample.TYPICAL) }
+    var condition by rememberSaveable { mutableStateOf(LoopCondition.INCLUSIVE) }
+    var replay by rememberSaveable(stateSaver = ReplaySaver) { mutableStateOf(Replay()) }
+    var testRun by rememberSaveable(stateSaver = ExampleRunSaver) { mutableStateOf<ExampleRun?>(null) }
+    val trace = remember(example, condition) { example.trace(condition) }
+
+    BackHandler(route != null) { route = null }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            val entry = route
+            if (entry == null) {
+                HomeScreen(
+                    resumeLabel = "${example.label} · 第 ${replay.step + 1} 步",
+                    onResume = { route = lastEntry },
+                    onCourse = {
+                        lastEntry = Entry.COURSE
+                        route = lastEntry
+                        example = BinaryExample.TYPICAL
+                        condition = LoopCondition.INCLUSIVE
+                        replay = Replay()
+                        testRun = null
+                    },
+                    onTraining = {
+                        lastEntry = Entry.TRAINING
+                        route = lastEntry
+                        example = BinaryExample.SINGLE_HIT
+                        condition = LoopCondition.STRICT
+                        replay = Replay()
+                        testRun = ExampleRun(condition, evaluateExamples(condition))
+                    },
+                )
+            } else {
+                BinaryLab(
+                    entry = entry.label,
+                    example = example,
+                    trace = trace,
+                    replay = replay,
+                    testRun = testRun,
+                    onBack = { route = null },
+                    onExample = {
+                        example = it
+                        replay = Replay()
+                    },
+                    onCondition = {
+                        condition = it
+                        replay = Replay()
+                    },
+                    onReplay = { replay = it },
+                    onTest = { testRun = ExampleRun(condition, evaluateExamples(condition)) },
+                )
+            }
+        }
+    }
+}

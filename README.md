@@ -20,9 +20,27 @@
 5. [开发提示词](05_GPT-6.2-Sol开发提示词.md)规定阶段顺序和验收条件。
 6. [工程与接口约定](docs/architecture.md)和[开发记录](docs/development-log.md)记录当期实现范围。
 
-## 使用说明
+## 运行 Android 原型
 
-当前实现包含本地健康检查。以下命令在项目根目录运行，使用 Python 3.10 或更新版本。
+环境需要 JDK 17 或 21、Android SDK Platform 35 与 Build Tools 34.0.0。设置 `JAVA_HOME` 和 `ANDROID_HOME`，或在 Android Studio 中打开当前目录并配置 SDK。应用支持 Android 7.0（API 24）及更新版本。
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.algorithmmirror/.MainActivity
+```
+
+在 macOS 或 Linux 上使用 `./gradlew` 执行同样的 Gradle 任务。Wrapper 首次启动会下载 Gradle 8.10.2，也可以用已安装的同版本 Gradle 执行。测试报告在 `app/build/reports/tests/testDebugUnitTest/`，Lint 报告在 `app/build/reports/lint-results-debug.html`。
+
+- **课程学习**打开正确的闭区间实现，提供 7 种内置示例。点击播放控制或进度条回放，比较步骤支持点击图形预测区间并撤销操作。
+- **竞赛训练**直接加载 `[5]`、目标 `5` 的错误版本，参考结果为 `0`，实际结果为 `-1`。切换闭区间循环条件后点击「运行边界测试」，对照基线的 4/7 和修正后的 7/7。
+- **继续二分查找**恢复当前应用会话的最近一次实验进度。横屏可同时查看轨迹和代码，代码支持横向滚动。
+
+更多操作见[首轮验收流程](docs/android-verification.md)，依赖来源见[第三方组件](docs/third-party.md)。
+
+## 本地服务健康检查
+
+Android 原型可离线使用。单独启动开发服务需 Python 3.10 或更新版本。
 
 ```powershell
 python -m server.health
@@ -31,6 +49,8 @@ python -m server.health
 在另一个终端执行 `Invoke-RestMethod http://127.0.0.1:8000/health` 查看服务状态。运行 `python -m unittest discover -s tests -v` 执行自动化健康检查测试。
 
 01 至 04 号文档为设计和试用草案。提交前须按实际完成情况更新，并检查匿名要求。
+
+当前版本只执行内置的二分查找模型。自定义 C++ 编译与执行、随机反例搜索、AI 诊断、链表与图实验、模拟面试及学生试用留待后续阶段。
 
 ## 赛事依据
 
