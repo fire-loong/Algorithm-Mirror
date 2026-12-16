@@ -37,3 +37,8 @@
 - `python -m server.judge find strict-boundary` 在第 3 个边界用例找到数组 `[5]`、目标 `5` 的错答，参考输出 `0`，实际输出 `-1`。缩减阶段检查了 1 次删除，空数组无法复现。用原报告的 `replay_id` 重跑，编译和执行结果一致。
 - `python -m server.judge find correct --seed 2026 --max-cases 8` 实际执行 4 个边界用例和 4 个随机用例，报告 `not_found`。另在真实 C++ 集成测试中，将 `[1,3,5,7,9]`、目标 `9` 的失败输入缩减为 `[9]`、目标 `9`，仍得到错答。
 - 在 Windows、Python 3.13.5 和 MSVC 环境运行 `python -m unittest discover -s tests -v`，20 项全部通过。另用终端实际执行 `find`、`replay` 和正确版本的预算搜索，检查原结果及重放报告一致。 `python -m compileall -q server tests` 与 `git diff --check` 通过。入口和预算说明见 [本地 C++ 编译与验证](cpp-verification.md)。
+
+## 06 · 学习证据和理解核对（T05）
+
+- 依据 [第三阶段开发提示词](../05_GPT-6.2-Sol开发提示词.md) 先实现确定性证据层。服务端复算比较步骤和单元素测试，验证任务覆盖闭区间边界、区间方向和换题复核。用户重新提交或撤销后重算事实引用，结论保持待确认。
+- 在 MSVC 环境运行 `python -m unittest discover -s tests -v`，27 项通过。新增覆盖边界与方向事实、偶发操作候选、回答纠正、无效记录、JSON 请求及请求大小限制。[接口与验证说明](diagnosis.md)

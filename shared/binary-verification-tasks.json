@@ -1,0 +1,32 @@
+[
+  {
+    "id": "boundary_single",
+    "title": "单元素边界",
+    "prompt": "有序数组 [5]，目标 5。闭区间的 left 和 right 都是 0，还需要比较这个位置吗？",
+    "kind": "enter_loop",
+    "values": [5],
+    "target": 5,
+    "options": {"compare": "继续比较", "stop": "结束查找"},
+    "hypotheses": {"boundary_condition": "stop", "comparison_direction": "compare", "possible_slip": "compare"}
+  },
+  {
+    "id": "direction_right",
+    "title": "目标在右",
+    "prompt": "有序数组 [2, 5, 8, 11]，目标 8。第一次比较的中点值为 5，应保留哪一部分？",
+    "kind": "comparison",
+    "values": [2, 5, 8, 11],
+    "target": 8,
+    "options": {"left": "保留左侧", "match": "命中中点", "right": "保留右侧"},
+    "hypotheses": {"boundary_condition": "right", "comparison_direction": "left", "possible_slip": "right"}
+  },
+  {
+    "id": "recheck_left",
+    "title": "换题复核",
+    "prompt": "有序数组 [2, 6, 9]，目标 2。第一次比较的中点值为 6，应保留哪一部分？",
+    "kind": "comparison",
+    "values": [2, 6, 9],
+    "target": 2,
+    "options": {"left": "保留左侧", "match": "命中中点", "right": "保留右侧"},
+    "hypotheses": {"boundary_condition": "left", "comparison_direction": "right", "possible_slip": "left"}
+  }
+]

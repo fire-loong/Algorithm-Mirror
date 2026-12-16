@@ -24,4 +24,4 @@ Android 客户端采用 Kotlin 与 Jetpack Compose，实验状态由本地确定
 | 诊断事实与候选 | `observed_facts`、`candidate_causes`、`evidence_refs`、`next_question`、`confidence`、`unresolved`。执行事实由确定性程序提供。 |
 | 学习记录 | `id`、实验版本、进度、证据引用、可纠正状态。由用户查看、纠正或删除。 |
 
-当前网络接口为 `GET /health`，返回 `{"status":"正常","service":"算法镜"}`。本地开发监听 `127.0.0.1:8000`。后续服务的模型密钥由部署环境通过 `MODEL_API_KEY` 注入。
+本地开发监听 `127.0.0.1:8000`。`GET /health` 返回服务状态。`POST /diagnosis` 对区间操作、内置测试条件和当前验证任务作答进行复算，并返回事实、引用和下一道核对题。请求仅在本次计算中使用。字段和复现方式见 [学习证据与理解核对](diagnosis.md)。

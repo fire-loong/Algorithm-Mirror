@@ -38,3 +38,25 @@ class HealthTest(unittest.TestCase):
             response = connection.getresponse()
             self.assertEqual(response.status, 404)
             self.assertEqual(json.load(response), {"error": "接口不存在"})
+
+    def test_diagnosis_endpoint_checks_answers_without_api_configuration(self):
+        payload = json.dumps({
+            "values": [5], "target": 5, "condition": "inclusive", "operations": [],
+            "tested_condition": None, "answers": {"direction_right": "left"},
+        })
+        with health_connection() as connection:
+            connection.request("POST", "/diagnosis", payload, {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            data = json.load(response)
+            self.assertEqual(data["source"], "rules")
+            self.assertTrue(data["unresolved"])
+            self.assertEqual(data["candidate_causes"][0]["evidence_refs"], ["answer-direction_right"])
+
+    def test_diagnosis_rejects_invalid_json_and_excessive_body(self):
+        for payload, expected_status in ((b"{broken", 400), (b" " * 8193, 413)):
+            with self.subTest(expected_status=expected_status), health_connection() as connection:
+                connection.request("POST", "/diagnosis", payload, {"Content-Type": "application/json"})
+                response = connection.getresponse()
+                self.assertEqual(response.status, expected_status)
+                self.assertIn("error", json.load(response))
