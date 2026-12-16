@@ -20,7 +20,7 @@ Android 客户端采用 Kotlin 与 Jetpack Compose，实验状态由本地确定
 | 轨迹事件 | `experiment_id`、`step`、`action`、`code_line`、`variables`、`structure`、`source`。步骤按一次运行从零连续编号。 |
 | 操作证据 | `id`、`run_id`、`step`、选项、判定、撤销状态。可通过运行与步骤定位原始操作。 |
 | 代码提交 | `id`、`experiment_id`、`language`、代码版本、任务状态。仅在具备验证过的隔离能力时接收自定义执行。 |
-| 测试结果 | `case_id`、`input`、`expected`、`actual`、`status`、`replay_id`。区分输出错误、编译错误、运行错误及超时。 |
+| 测试结果 | `case_id`、`input`、`expected`、`actual`、`status`、`replay_id`。本地搜索已输出输入、参考值、实际值、执行状态、预算和重放标识。 |
 | 诊断事实与候选 | `observed_facts`、`candidate_causes`、`evidence_refs`、`next_question`、`confidence`、`unresolved`。执行事实由确定性程序提供。 |
 | 学习记录 | `id`、实验版本、进度、证据引用、可纠正状态。由用户查看、纠正或删除。 |
 

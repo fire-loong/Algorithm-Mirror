@@ -31,3 +31,9 @@
 - 依据 [第二阶段开发提示词](../05_GPT-6.2-Sol开发提示词.md) 和 T03，在 Windows 上使用 Visual Studio 的 MSVC x64 工具链 14.52.37025。当前没有可用的 WSL 发行版，本机命令路径中未发现 Docker 和 Podman。选用 Windows 作业对象限制受信任的编译与程序进程树。文件系统和网络隔离尚未验证。
 - `python -m server.judge check strict-boundary` 编译并执行预置错误程序，输入 `[5]`、目标 `5`，参考下标为 `0`，实际为 `-1`，结果为 `wrong_answer`。
 - 在 MSVC 开发环境运行 `python -m unittest discover -s tests -v`，12 项通过。覆盖成功、编译失败、错答、运行异常、超时、超输出限额、超 128 MiB 作业内存分配、预置标识约束及原有健康检查。操作与配额见 [本地 C++ 编译与验证](cpp-verification.md)。
+
+## 05 · 搜索、缩减与重放（T04）
+
+- `python -m server.judge find strict-boundary` 在第 3 个边界用例找到数组 `[5]`、目标 `5` 的错答，参考输出 `0`，实际输出 `-1`。缩减阶段检查了 1 次删除，空数组无法复现。用原报告的 `replay_id` 重跑，编译和执行结果一致。
+- `python -m server.judge find correct --seed 2026 --max-cases 8` 实际执行 4 个边界用例和 4 个随机用例，报告 `not_found`。另在真实 C++ 集成测试中，将 `[1,3,5,7,9]`、目标 `9` 的失败输入缩减为 `[9]`、目标 `9`，仍得到错答。
+- 在 Windows、Python 3.13.5 和 MSVC 环境运行 `python -m unittest discover -s tests -v`，20 项全部通过。另用终端实际执行 `find`、`replay` 和正确版本的预算搜索，检查原结果及重放报告一致。 `python -m compileall -q server tests` 与 `git diff --check` 通过。入口和预算说明见 [本地 C++ 编译与验证](cpp-verification.md)。

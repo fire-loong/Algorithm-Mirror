@@ -5,6 +5,7 @@ import shutil
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Iterator
@@ -52,6 +53,7 @@ class CaseResult:
 class _PreparedProgram:
     directory: Path
     compilation: Report
+    revision: str = ""
 
     def check(self, case: BinaryCase) -> CaseResult:
         if self.compilation.status is not Status.PASSED:
@@ -113,16 +115,20 @@ def _run(directory: Path, stdin: bytes) -> ProcessResult:
 
 
 @contextmanager
-def prepared_program(variant: Variant) -> Iterator[_PreparedProgram]:
+def prepared_program(variant: Variant, *, expected_revision: str | None = None) -> Iterator[_PreparedProgram]:
     if not isinstance(variant, Variant):
         raise ValueError("仅支持登记的 C++ 预置程序")
+    preset = Path(__file__).with_name("presets") / "binary_search.cpp"
+    source = preset.read_text(encoding="utf-8").encode("utf-8")
+    revision = sha256(variant.value.encode("ascii") + b"\x00" + source).hexdigest()
+    if expected_revision is not None and revision != expected_revision:
+        raise ValueError("重放标识对应的预置源码版本与当前版本不同")
     compiler = available_compiler()
     if compiler is None:
         raise OSError("请在已配置 C++ 工具链的 x64 Native Tools 命令提示符中运行")
-    preset = Path(__file__).with_name("presets") / "binary_search.cpp"
     with TemporaryDirectory(prefix="algorithm-mirror-") as path:
         directory = Path(path)
         compilation = _compile(
-            compiler, directory, preset.read_bytes(), strict_boundary=variant is Variant.STRICT_BOUNDARY,
+            compiler, directory, source, strict_boundary=variant is Variant.STRICT_BOUNDARY,
         )
-        yield _PreparedProgram(directory, compilation)
+        yield _PreparedProgram(directory, compilation, revision)

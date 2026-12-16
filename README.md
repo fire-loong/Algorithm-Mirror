@@ -52,9 +52,16 @@ python -m server.health
 
 ## 本地 C++ 测试
 
-Windows 环境可通过 `python -m server.judge check strict-boundary --values 5 --target 5` 编译预置程序并复现单元素错误。需要已配置 MSVC 的 x64 Native Tools 环境。输入格式、资源限制和结果说明见 [C++ 本地验证](docs/cpp-verification.md)。
+在 Windows 的 MSVC x64 Native Tools 环境中，可直接搜索预置错误程序的反例。
 
-Android 当前使用离线 Kotlin 轨迹和内置二分查找模型。自定义 C++ 编译与执行、随机反例搜索、AI 诊断、链表与图实验、模拟面试及学生试用留待后续阶段。
+```powershell
+python -m server.judge find strict-boundary
+python -m server.judge find correct --seed 2026 --max-cases 8
+```
+
+第一条命令找到数组 `[5]`、目标 `5`，参考输出 `0`，实际输出 `-1`。复制报告中的 `replay_id`，传给 `python -m server.judge replay` 即可精确重跑。输入格式、搜索预算、资源限制及测试命令见 [C++ 本地验证](docs/cpp-verification.md)。
+
+Android 当前使用离线 Kotlin 轨迹和内置二分查找模型。本地反例搜索通过命令行使用。自定义 C++ 编译与执行、AI 诊断、链表与图实验、模拟面试及学生试用留待后续阶段。
 
 ## 赛事依据
 

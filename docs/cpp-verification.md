@@ -23,6 +23,20 @@ python -m unittest discover -s tests -v
 
 CLI 生成报告时以进程退出码 0 结束，判题结果读取 `report.status`。参数或基础设施错误通过标准错误报告并返回 2。
 
+## 搜索、缩减与重放
+
+```powershell
+python -m server.judge find strict-boundary --seed 2026 --max-cases 32 --max-shrink-checks 16
+python -m server.judge find correct --seed 2026 --max-cases 8
+```
+
+- 默认最多测试 32 个输入。最多一半向上取整分给边界阶段，先执行常规、空数组、单元素、首尾以及 Int32 极值，再在元素域 `[-2,2]` 上枚举长度 0 至 2 的有序数组，目标域为 `[-3,3]`。
+- 随机阶段消耗余下预算，长度为 0 至 12，元素域为 `[-64,64]`，目标域为 `[-65,65]`。数组内元素互异，跨次抽样可重复。报告含种子、各阶段实际检查数和输入范围。
+- 找到错答后尝试删除连续片段，并保留仍能复现错答的输入。缩减使用独立预算，目标值保持不变。结果含原始输入、缩减后的输入及实际输出。默认演示保留 `[5]`，因为删除唯一元素后不再复现。
+- `found` 表示已得到可重放的错答案例，`not_found` 表示已执行的预算内未检出，`execution_error` 表示因其他执行状态终止。报告中的测试数量以实际执行为准。
+
+复制 JSON 中 `replay_id` 的完整值，作为 `python -m server.judge replay` 的参数。重放标识保存预置程序、归一化源码指纹及精确输入。源码指纹不一致时请求会在编译前被拒绝。
+
 ## 当前执行边界
 
 Windows 作业对象将工作进程及其后代纳入资源上限，工作进程获得父进程许可后才启动编译器或程序。每次编译使用独立的临时目录，退出时移除编译产物。关闭作业对象终止仍存活的后代。[Windows 作业对象文档](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
