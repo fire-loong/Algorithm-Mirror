@@ -30,6 +30,7 @@ import com.algorithmmirror.experiment.evaluateExamples
 import com.algorithmmirror.ui.BinaryLab
 import com.algorithmmirror.ui.HomeScreen
 import com.algorithmmirror.ui.MirrorTheme
+import com.algorithmmirror.ui.VerificationScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,6 +75,11 @@ private val ExampleRunSaver = listSaver<ExampleRun?, Int>(
     },
 )
 
+private val VerificationAnswerSaver = listSaver<Map<String, String>, String>(
+    save = { answers -> answers.flatMap { (task, option) -> listOf(task, option) } },
+    restore = { saved -> saved.chunked(2).associate { (task, option) -> task to option } },
+)
+
 @Composable
 private fun MirrorApp() {
     var route by rememberSaveable { mutableStateOf<Entry?>(null) }
@@ -82,9 +88,15 @@ private fun MirrorApp() {
     var condition by rememberSaveable { mutableStateOf(LoopCondition.INCLUSIVE) }
     var replay by rememberSaveable(stateSaver = ReplaySaver) { mutableStateOf(Replay()) }
     var testRun by rememberSaveable(stateSaver = ExampleRunSaver) { mutableStateOf<ExampleRun?>(null) }
+    var verifying by rememberSaveable { mutableStateOf(false) }
+    var answers by rememberSaveable(stateSaver = VerificationAnswerSaver) {
+        mutableStateOf<Map<String, String>>(emptyMap())
+    }
     val trace = remember(example, condition) { example.trace(condition) }
 
-    BackHandler(route != null) { route = null }
+    BackHandler(route != null) {
+        if (verifying) verifying = false else route = null
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             val entry = route
@@ -99,6 +111,7 @@ private fun MirrorApp() {
                         condition = LoopCondition.INCLUSIVE
                         replay = Replay()
                         testRun = null
+                        answers = emptyMap()
                     },
                     onTraining = {
                         lastEntry = Entry.TRAINING
@@ -107,7 +120,13 @@ private fun MirrorApp() {
                         condition = LoopCondition.STRICT
                         replay = Replay()
                         testRun = ExampleRun(condition, evaluateExamples(condition))
+                        answers = emptyMap()
                     },
+                )
+            } else if (verifying) {
+                VerificationScreen(
+                    trace, replay.attempts, testRun, answers,
+                    onAnswers = { answers = it }, onBack = { verifying = false },
                 )
             } else {
                 BinaryLab(
@@ -127,6 +146,7 @@ private fun MirrorApp() {
                     },
                     onReplay = { replay = it },
                     onTest = { testRun = ExampleRun(condition, evaluateExamples(condition)) },
+                    onVerify = { verifying = true },
                 )
             }
         }

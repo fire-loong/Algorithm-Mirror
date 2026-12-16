@@ -18,7 +18,10 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
+
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("shared"))
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

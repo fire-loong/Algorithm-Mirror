@@ -35,3 +35,9 @@
 $env:RUN_LIVE_MODEL_TEST = '1'
 python -m unittest discover -s tests -p "test_model_live.py" -v
 ```
+
+## Android 真机核对
+
+实验页右上角进入「理解核对」。打开课程学习或竞赛训练后，应用保存本次实验的作答，可在「已作答」中修改。三个任务及参考结果可离线使用。
+
+要在 Debug APK 上试用模型建议，先在电脑启动 `python -m server.health`，再执行 `adb reverse tcp:8000 tcp:8000`。手机的「请求 AI 建议」入口通过回环地址连接电脑的本地服务。模型未配置时可观察规则降级和证据引用。测试完成后可执行 `adb reverse --remove tcp:8000` 移除转发。

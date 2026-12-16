@@ -48,3 +48,9 @@
 - 在服务端通过 OpenAI Responses API 请求结构化候选排序。仅发送已有候选可引用的缩减证据。模型返回的编号受本地约束，执行事实、下一题和证据充足程度由程序给出。[接口规范和配置](diagnosis.md)
 - MSVC 环境运行 `python -m unittest discover -s tests -v`，33 项通过，1 项在线集成测试默认跳过。模拟响应覆盖合法排序、伪造引用、无效 JSON、拒答和超时。HTTP 集成覆盖模型未配置时继续返回本地验证任务。
 - 显式启用 `RUN_LIVE_MODEL_TEST=1`，使用本次环境已有凭据和合成示例调用实际接口。服务返回 HTTP 401，在线成功路径验收未通过。规则路径与模拟模型测试通过。
+
+## 08 · Android 理解核对（T05）
+
+- 二分查找实验增加「理解核对」。Android 与服务端读取同一套任务模板，Android 使用本地算法轨迹核对答案。作答可在同一实验内查看与修改。
+- 使用本机 Gradle 8.10.2 运行 `gradle.bat --offline --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`。首次 Lint 提示回环域名节点缺少 `includeSubdomains`，补全后复跑成功。11 项 JVM 测试通过，Lint 无问题，Debug APK 签名通过。Release 合并清单验证未引入 Debug 回环网络配置。
+- Debug APK 的 SHA-256 为 `4a2a26249674fd2fe7824d76fe7f3e453a34121bfcc85921f04130810df5384e`。V2352A（Android 16）唤醒后覆盖安装成功。实测离线完成三题、看到错答反馈并更正答案。通过临时 `adb reverse` 连通本地服务，无密钥时返回规则反馈及单元素证据，验证后已移除本次转发。[真机验收截图](screenshots/phone-diagnosis.png)

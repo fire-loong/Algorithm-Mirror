@@ -55,6 +55,7 @@ internal fun BinaryLab(
     onCondition: (LoopCondition) -> Unit,
     onReplay: (Replay) -> Unit,
     onTest: () -> Unit,
+    onVerify: () -> Unit,
 ) {
     var playing by remember { mutableStateOf(false) }
     val frame = trace.frames[replay.step]
@@ -128,6 +129,8 @@ internal fun BinaryLab(
                     Text(entry, color = Mint, style = MaterialTheme.typography.labelMedium)
                     Text("二分查找", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onVerify, modifier = Modifier.heightIn(min = 48.dp)) { Text("理解核对") }
             }
 
             if (useColumns) {
