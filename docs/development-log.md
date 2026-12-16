@@ -16,3 +16,12 @@
 - `gradle.bat --offline --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` 构建成功，8 项 JVM 单元测试通过，覆盖 1,152 次线性搜索对照、区间更新、回退和预测撤销。补齐新旧 Android 的备份规则后，Lint 无问题。Debug APK 签名核验通过。APK、测试和 Lint 报告路径见 [README](../README.md)。
 - 本次 Debug APK 的 SHA-256 为 `0b83618ffbcd5ed961868ec421a9ae72dc93b9686e77eef45e49c7b5c5574181`。 `python -m unittest discover -s tests -v` 复跑通过 2 项，`python -m compileall -q server tests` 通过。
 - `adb devices -l` 未获得可用设备。唯一出现的离线连接重连后消失。模拟器无硬件加速，系统镜像下载未成功，未取得设备实操或界面截图。设备验收使用 [重复操作流程](android-verification.md)。
+
+## 03 · Android 真机验收
+
+- 设备为 V2352A，Android 16，ADB 报告屏幕为 1260 × 2800 像素、560 dpi。APK 对应提交 `d864bca`，校验值与上一阶段记录一致。
+- `adb install -r app/build/outputs/apk/debug/app-debug.apk` 返回 `Success`。 `adb shell am start -W -n com.algorithmmirror/.MainActivity` 返回 `Status: ok`。随后用 ADB 输入手势与 UI Automator 核对真实应用界面。
+- 竖屏通过首页三个入口、数组与变量联动、代码行高亮、上一步与下一步、拖动进度条、重置、播放暂停、继续实验，以及区间预测记录和撤销。[竖屏回放截图](screenshots/phone-replay.png)
+- 在竞赛训练中回放了单元素反例 `[5]`，目标为 `5`。改动循环条件后点击「运行边界测试」，实测返回值从 `-1` 变为 `0`，应用内测试从 4/7 提升到 7/7。[修复后的真机复测截图](screenshots/phone-tests.png)
+- 在示例菜单分别回放空数组、单元素未命中、首元素命中、尾元素命中和目标不存在，终止步骤的返回值依次是 `-1`、`-1`、`0`、`3`、`-1`。
+- 横屏进入双栏，保留单元素实验、修正后的条件和第 2 步，右侧代码仍高亮第 3 行。横向滑动代码时，左侧的实验状态保持一致。旋转测试结束后恢复设备原有旋转设置。[横屏双栏截图](screenshots/phone-landscape.png)
