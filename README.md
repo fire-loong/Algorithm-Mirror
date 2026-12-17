@@ -52,7 +52,7 @@ python -m server.health
 
 在另一个终端执行 `Invoke-RestMethod http://127.0.0.1:8000/health` 查看服务状态。运行 `python -m unittest discover -s tests -v` 执行自动化健康检查测试。
 
-01 至 04 号文档为设计和试用草案。提交前须按实际完成情况更新，并检查匿名要求。
+匿名试用版通过 `:app:assembleTrial` 构建，与 Debug 版并存。其安装包为 `app/build/outputs/apk/trial/app-trial.apk`。试用安排、演示和各阶段评审文件见[匿名试用说明](docs/student-trial.md)及[评审材料索引](docs/submission.md)。
 
 ## 本地 C++ 测试
 
@@ -65,7 +65,7 @@ python -m server.judge find correct --seed 2026 --max-cases 8
 
 第一条命令找到数组 `[5]`、目标 `5`，参考输出 `0`，实际输出 `-1`。复制报告中的 `replay_id`，传给 `python -m server.judge replay` 即可精确重跑。输入格式、搜索预算、资源限制及测试命令见 [C++ 本地验证](docs/cpp-verification.md)。
 
-Android 实验使用离线 Kotlin 轨迹。诊断候选和面试追问可配置服务端模型，本地反例搜索通过命令行使用。自定义 C++ 执行和学生试用留待后续阶段。
+Android 实验使用离线 Kotlin 轨迹。诊断候选和面试追问可配置服务端模型，本地反例搜索通过预置程序命令行使用。学生试用待参与者主动同意后开展。
 
 ## 赛事依据
 

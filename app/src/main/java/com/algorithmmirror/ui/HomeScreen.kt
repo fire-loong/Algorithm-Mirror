@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.algorithmmirror.BuildConfig
 
 @Composable
 internal fun HomeScreen(
@@ -49,6 +50,13 @@ internal fun HomeScreen(
                     Text("⌘", Modifier.padding(horizontal = 9.dp, vertical = 4.dp), color = Mint)
                 }
                 Text("算法镜", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            if (BuildConfig.LOCAL_TRIAL) {
+                Text(
+                    "离线试用。学习记录仅保存在此设备，可在竞赛训练查看和删除。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SecondaryText,
+                )
             }
             WorkPanel {
                 Text("二分查找", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)

@@ -1,6 +1,22 @@
-# 首轮工程与接口约定
+# 工程结构与接口约定
 
-Android 客户端采用 Kotlin 与 Jetpack Compose，实验状态由本地确定性逻辑生成。首页、回放和闭区间对照测试均可离线使用。Python 标准库提供开发用健康检查和预置 C++ 本地测试工具。独立 C++ 执行服务与 AI 适配层留待后续阶段。[C++ 本地工具的资源限制与使用说明](cpp-verification.md)
+Android 客户端采用 Kotlin 与 Jetpack Compose，实验状态由本地确定性逻辑生成。Python 标准库提供开发用健康检查、受约束的模型接入和预置 C++ 本地测试工具。[C++ 本地工具的资源限制与使用说明](cpp-verification.md)
+
+## 高层结构与数据流
+
+```mermaid
+flowchart LR
+  Input[触屏操作与作答] --> State[Kotlin 轨迹与规则]
+  Presets[内置示例与审核题库] --> State
+  State --> UI[图形、代码、测试及反馈]
+  State <--> Local[本机学习记录]
+  State -->|仅 Debug 主动请求| Loopback[电脑回环诊断服务]
+  Loopback -->|候选或题号| Model[可选模型提供方]
+  Loopback --> UI
+  Cpp[Windows 预置 C++ 命令行] --> Result[实际输出、反例与重放标识]
+```
+
+客户端缓存二分查找进度、专项作答和面试文字。轨迹和测试证据来自内置样例。共享数据样例为 `shared/binary-verification-tasks.json`、`shared/interview-questions.json` 与 `[5]`、目标 `5` 的边界用例。匿名试用包不声明网络权限，独立保存学习记录。研发版与匿名试用版的安装及实测配置见[工程验收](engineering-acceptance.md)。
 
 ## 二分查找规格
 

@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.algorithmmirror.BuildConfig
 import com.algorithmmirror.experiment.InterviewDraft
 import com.algorithmmirror.experiment.trainingChallenges
 import com.algorithmmirror.experiment.trainingScore
@@ -75,6 +76,9 @@ internal fun TrainingMenu(
         }
         WorkPanel {
             Text("本机学习记录", style = MaterialTheme.typography.titleMedium)
+            if (BuildConfig.LOCAL_TRIAL) {
+                Text("请勿在试用回答中填写姓名、学校或联系方式。", color = SecondaryText)
+            }
             Text(
                 "专项练习已答 ${answers.size}/${trainingChallenges.size} · 正确 ${trainingScore(answers)} 题",
                 modifier = Modifier.padding(top = 6.dp),

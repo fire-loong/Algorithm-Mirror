@@ -14,6 +14,18 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("boolean", "LOCAL_TRIAL", "false")
+    }
+
+    buildTypes {
+        create("trial") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".trial"
+            versionNameSuffix = "-trial"
+            signingConfig = signingConfigs.getByName("debug")
+            vcsInfo.include = false
+            buildConfigField("boolean", "LOCAL_TRIAL", "true")
+        }
     }
 
     buildFeatures {
