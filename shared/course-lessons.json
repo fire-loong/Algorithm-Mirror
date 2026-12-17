@@ -114,6 +114,63 @@
       "source": "算法镜原创 · 小数组冒泡排序轨迹",
       "license": "项目原创，随算法镜分发",
       "reviewStatus": "reviewed"
+    },
+    {
+      "id": "insertion-prefix",
+      "version": 1,
+      "title": "插入排序的不变区间",
+      "category": "SORT",
+      "objective": "暂存 key，把比它大的前缀元素右移，扩展有序前缀。",
+      "prerequisites": ["数组下标", "有序前缀"],
+      "estimatedMinutes": 3,
+      "explanation": "用 [2,4,3,3] 练习。取出待插入的 key 后，观察空位如何移动。遇到相等或更小的左侧元素就停止右移，再将 key 插回。最后试试空数组。",
+      "interactionType": "INSERTION_SORT",
+      "check": {
+        "prompt": "已有序前缀 [2,4]，现在插入 3。哪个前缀元素需要右移？",
+        "options": [{"id": "2", "label": "右移 2"}, {"id": "4", "label": "右移 4"}, {"id": "3", "label": "右移 3"}],
+        "basis": "4 大于 key 3，要为 3 让出位置。2 小于 3，保持原位置。等于 key 的元素也保持原相对顺序。"
+      },
+      "source": "算法镜原创 · 小数组插入排序轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
+    },
+    {
+      "id": "merge-selection",
+      "version": 1,
+      "title": "归并排序的合并选择",
+      "category": "SORT",
+      "objective": "比较两个有序区间的队首并稳定合并。",
+      "prerequisites": ["有序数组", "半开区间"],
+      "estimatedMinutes": 3,
+      "explanation": "将 [1,4,1,3] 递归拆分，子区间排好后再合并。每次从两个尚未取完的区间中取较小的首元素。此实现相等时先取左侧。最后运行空数组边界。",
+      "interactionType": "MERGE_SORT",
+      "check": {
+        "prompt": "按本课的稳定归并规则，合并 [1,4] 和 [1,3] 时，第一个 1 应从哪边取？",
+        "options": [{"id": "left", "label": "左侧的 1"}, {"id": "right", "label": "右侧的 1"}, {"id": "none", "label": "跳过两个 1"}],
+        "basis": "左侧的 1 在原数组中更早，相等时先取左侧以保持相对顺序。空数组和单元素无需合并。"
+      },
+      "source": "算法镜原创 · 小数组归并排序轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
+    },
+    {
+      "id": "quick-partition",
+      "version": 1,
+      "title": "快速排序的一轮分区",
+      "category": "SORT",
+      "objective": "围绕末尾基准值，将较小元素放入左区。",
+      "prerequisites": ["数组交换", "基准元素"],
+      "estimatedMinutes": 3,
+      "explanation": "用 [5,2,4,1,4] 做一轮分区，以末尾的 4 为基准。仅把严格小于基准的元素移入左区，再把基准放到两区之间。此步骤只完成分区，两侧还可以继续排序。",
+      "interactionType": "QUICK_PARTITION",
+      "check": {
+        "prompt": "基准是 4，扫描到另一个值也为 4 的元素时，该怎样处理它？",
+        "options": [{"id": "left", "label": "纳入小于基准的左区"}, {"id": "right", "label": "留在基准右侧区域"}, {"id": "drop", "label": "删除重复的值"}],
+        "basis": "左区只收严格小于基准的元素。相等值留在右区，直到这一轮把基准放到边界上。"
+      },
+      "source": "算法镜原创 · 末元素基准分区轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
     }
   ]
 }

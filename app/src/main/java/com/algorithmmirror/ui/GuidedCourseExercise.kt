@@ -70,6 +70,9 @@ internal fun GuidedCourseExercise(lesson: CourseLesson, attempt: CourseAttempt, 
             CourseInteraction.BRACKET_STACK -> BracketExercise(scenario == "empty", attempt.traceStep, move)
             CourseInteraction.FIFO_QUEUE -> QueueExercise(scenario == "empty", attempt.traceStep, move)
             CourseInteraction.BUBBLE_SORT -> BubbleExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.INSERTION_SORT -> InsertionExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.MERGE_SORT -> MergeExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.QUICK_PARTITION -> PartitionExercise(scenario, attempt.traceStep, move)
             else -> error("本课使用运行对照")
         }
     }
@@ -168,7 +171,7 @@ private fun BubbleExercise(scenario: String, savedStep: Int, onStep: (Int, Int) 
 }
 
 @Composable
-private fun ExerciseWithCode(lines: List<String>, line: Int, content: @Composable () -> Unit) {
+internal fun ExerciseWithCode(lines: List<String>, line: Int, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth >= 625.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -185,9 +188,9 @@ private fun ExerciseWithCode(lines: List<String>, line: Int, content: @Composabl
 }
 
 @Composable
-private fun Cells(
+internal fun Cells(
     values: List<String>, empty: String, active: Set<Int>, sortedFrom: Int = values.size,
-    onTap: ((Int) -> Unit)? = null,
+    prefixSize: Int = 0, onTap: ((Int) -> Unit)? = null,
 ) {
     if (values.isEmpty()) {
         Text(empty, Modifier.padding(vertical = 8.dp), color = SecondaryText)
@@ -199,7 +202,7 @@ private fun Cells(
                         Text(value, color = if (index in active) Mint else PrimaryText)
                     }
                 } else {
-                    Surface(shape = RoundedCornerShape(8.dp), color = if (index >= sortedFrom) MintPanel else Ink) {
+                    Surface(shape = RoundedCornerShape(8.dp), color = if (index >= sortedFrom || index < prefixSize) MintPanel else Ink) {
                         Text(value, Modifier.padding(horizontal = 13.dp, vertical = 9.dp), color = if (index in active) Amber else PrimaryText)
                     }
                 }
@@ -214,6 +217,6 @@ private fun LabCommand(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Outcome(message: String) {
+internal fun Outcome(message: String) {
     Text(message, Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Mint)
 }

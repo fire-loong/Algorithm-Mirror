@@ -37,6 +37,10 @@ internal data class CourseLesson(
 
 internal data class CourseRun(val summary: String, val detail: String, val answerValue: String)
 
+private fun sortScenarios(sample: String) = listOf(
+    TrainingChoice("small", sample), TrainingChoice("empty", "空数组"), TrainingChoice("single", "单元素"),
+)
+
 internal enum class CourseInteraction(
     val operations: List<TrainingChoice>,
     private val referenceOperation: String? = null,
@@ -47,8 +51,10 @@ internal enum class CourseInteraction(
     GRAPH_OBJECTIVE(listOf(TrainingChoice("bfs", "运行 BFS"), TrainingChoice("dijkstra", "运行 Dijkstra")), "dijkstra"),
     BRACKET_STACK(listOf(TrainingChoice("nested", "嵌套括号"), TrainingChoice("empty", "空栈边界"))),
     FIFO_QUEUE(listOf(TrainingChoice("bfs", "BFS 队列"), TrainingChoice("empty", "空队列边界"))),
-    BUBBLE_SORT(listOf(TrainingChoice("small", "四元素"), TrainingChoice("empty", "空数组"),
-        TrainingChoice("single", "单元素")), optionalOperation = "single");
+    BUBBLE_SORT(sortScenarios("四元素"), optionalOperation = "single"),
+    INSERTION_SORT(sortScenarios("插入示例"), optionalOperation = "single"),
+    MERGE_SORT(sortScenarios("归并示例"), optionalOperation = "single"),
+    QUICK_PARTITION(sortScenarios("分区示例"), optionalOperation = "single");
 
     val isTrace: Boolean get() = referenceOperation == null
     val requiredOperations: List<TrainingChoice> get() = operations.filterNot { it.id == optionalOperation }
@@ -58,6 +64,17 @@ internal enum class CourseInteraction(
         FIFO_QUEUE -> fifoTrace(fifoBfsExample).first { it.action == FifoAction.ENQUEUE && it.value == "D" }
             .queue.joinToString(",")
         BUBBLE_SORT -> bubbleTrace(bubbleExample).first { it.action == BubbleAction.PASS_COMPLETE }.sortedFrom.toString()
+        INSERTION_SORT -> insertionTrace(insertionExample).first { it.action == InsertionAction.SHIFT }.let {
+            checkNotNull(it.values[checkNotNull(it.neighbor)]).toString()
+        }
+        MERGE_SORT -> mergeTrace(mergeExample).first {
+            it.action == MergeAction.WRITE && it.end - it.start == mergeExample.size
+        }.let { checkNotNull(it.side).name.lowercase() }
+        QUICK_PARTITION -> {
+            val frames = partitionTrace(partitionExample)
+            val comparison = frames.indexOfFirst { it.action == PartitionAction.COMPARE && it.values[checkNotNull(it.scan)] == it.pivot }
+            if (frames[comparison + 1].action == PartitionAction.MOVE_LEFT) "left" else "right"
+        }
         else -> run(checkNotNull(referenceOperation)).answerValue
     }
 

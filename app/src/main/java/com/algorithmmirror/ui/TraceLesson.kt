@@ -69,7 +69,12 @@ private fun LessonColumn(modifier: Modifier, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun LessonPlayback(step: Int, lastStep: Int, onStep: (Int) -> Unit) {
+internal fun LessonPlayback(
+    step: Int,
+    lastStep: Int,
+    choose: (@Composable (jump: (Int) -> Unit) -> Unit)? = null,
+    onStep: (Int) -> Unit,
+) {
     var playing by remember { mutableStateOf(false) }
     LaunchedEffect(playing, step, lastStep) {
         if (playing && step < lastStep) {
@@ -80,17 +85,16 @@ internal fun LessonPlayback(step: Int, lastStep: Int, onStep: (Int) -> Unit) {
         }
     }
     WorkPanel {
+        val jump: (Int) -> Unit = {
+            playing = false
+            onStep(it)
+        }
         ReplayControls(
             step, lastStep, playing,
             onPlay = { playing = !playing },
-            onJump = {
-                playing = false
-                onStep(it)
-            },
-            onReset = {
-                playing = false
-                onStep(0)
-            },
+            onJump = jump,
+            onReset = { jump(0) },
         )
+        choose?.invoke(jump)
     }
 }
