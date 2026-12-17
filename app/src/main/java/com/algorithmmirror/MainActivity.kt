@@ -19,9 +19,11 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.algorithmmirror.experiment.BinaryExample
 import com.algorithmmirror.experiment.ExampleResult
 import com.algorithmmirror.experiment.ExampleRun
+import com.algorithmmirror.experiment.LearningStore
 import com.algorithmmirror.experiment.LoopCondition
 import com.algorithmmirror.experiment.Prediction
 import com.algorithmmirror.experiment.PredictionAttempt
@@ -32,6 +34,8 @@ import com.algorithmmirror.ui.GraphLab
 import com.algorithmmirror.ui.HomeScreen
 import com.algorithmmirror.ui.LinkedLab
 import com.algorithmmirror.ui.MirrorTheme
+import com.algorithmmirror.ui.TrainingMenu
+import com.algorithmmirror.ui.TrainingPractice
 import com.algorithmmirror.ui.VerificationScreen
 
 class MainActivity : ComponentActivity() {
@@ -51,6 +55,7 @@ private enum class Entry(val label: String) {
 }
 
 private enum class CourseLab { LINKED, GRAPH }
+private enum class TrainingPage { MENU, PRACTICE }
 
 private val ReplaySaver = listSaver<Replay, Int>(
     save = { replay ->
@@ -86,6 +91,10 @@ private val VerificationAnswerSaver = listSaver<Map<String, String>, String>(
 
 @Composable
 private fun MirrorApp() {
+    val application = LocalContext.current.applicationContext
+    val learning = remember(application) { LearningStore(application) }
+    var trainingAnswers by remember { mutableStateOf(learning.trainingAnswers()) }
+    var trainingPage by rememberSaveable { mutableStateOf<TrainingPage?>(null) }
     var route by rememberSaveable { mutableStateOf<Entry?>(null) }
     var lastEntry by rememberSaveable { mutableStateOf(Entry.COURSE) }
     var example by rememberSaveable { mutableStateOf(BinaryExample.TYPICAL) }
@@ -99,11 +108,13 @@ private fun MirrorApp() {
     }
     val trace = remember(example, condition) { example.trace(condition) }
 
-    BackHandler(route != null || courseLab != null) {
+    BackHandler(route != null || courseLab != null || trainingPage != null) {
         when {
             courseLab != null -> courseLab = null
             verifying -> verifying = false
-            else -> route = null
+            route != null -> route = null
+            trainingPage == TrainingPage.PRACTICE -> trainingPage = TrainingPage.MENU
+            else -> trainingPage = null
         }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -113,6 +124,40 @@ private fun MirrorApp() {
                 LinkedLab(onBack = { courseLab = null })
             } else if (courseLab == CourseLab.GRAPH) {
                 GraphLab(onBack = { courseLab = null })
+            } else if (entry == null && trainingPage == TrainingPage.MENU) {
+                TrainingMenu(
+                    answers = trainingAnswers,
+                    onBack = { trainingPage = null },
+                    onPractice = { trainingPage = TrainingPage.PRACTICE },
+                    onCodeTest = {
+                        lastEntry = Entry.TRAINING
+                        route = lastEntry
+                        example = BinaryExample.SINGLE_HIT
+                        condition = LoopCondition.STRICT
+                        replay = Replay()
+                        testRun = ExampleRun(condition, evaluateExamples(condition))
+                        answers = emptyMap()
+                    },
+                    onClear = {
+                        learning.clear()
+                        trainingAnswers = emptyMap()
+                        lastEntry = Entry.COURSE
+                        example = BinaryExample.TYPICAL
+                        condition = LoopCondition.INCLUSIVE
+                        replay = Replay()
+                        testRun = null
+                        answers = emptyMap()
+                    },
+                )
+            } else if (entry == null && trainingPage == TrainingPage.PRACTICE) {
+                TrainingPractice(
+                    answers = trainingAnswers,
+                    onAnswer = { id, choice ->
+                        trainingAnswers = trainingAnswers + (id to choice)
+                        learning.saveTraining(trainingAnswers)
+                    },
+                    onBack = { trainingPage = TrainingPage.MENU },
+                )
             } else if (entry == null) {
                 HomeScreen(
                     resumeLabel = "${example.label} · 第 ${replay.step + 1} 步",
@@ -126,15 +171,7 @@ private fun MirrorApp() {
                         testRun = null
                         answers = emptyMap()
                     },
-                    onTraining = {
-                        lastEntry = Entry.TRAINING
-                        route = lastEntry
-                        example = BinaryExample.SINGLE_HIT
-                        condition = LoopCondition.STRICT
-                        replay = Replay()
-                        testRun = ExampleRun(condition, evaluateExamples(condition))
-                        answers = emptyMap()
-                    },
+                    onTraining = { trainingPage = TrainingPage.MENU },
                     onLinked = { courseLab = CourseLab.LINKED },
                     onGraph = { courseLab = CourseLab.GRAPH },
                 )
@@ -162,6 +199,7 @@ private fun MirrorApp() {
                     onReplay = { replay = it },
                     onTest = { testRun = ExampleRun(condition, evaluateExamples(condition)) },
                     onVerify = { verifying = true },
+                    backLabel = if (trainingPage != null) "‹ 训练" else "‹ 首页",
                 )
             }
         }

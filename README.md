@@ -33,7 +33,7 @@ adb shell am start -n com.algorithmmirror/.MainActivity
 在 macOS 或 Linux 上使用 `./gradlew` 执行同样的 Gradle 任务。Wrapper 首次启动会下载 Gradle 8.10.2，也可以用已安装的同版本 Gradle 执行。测试报告在 `app/build/reports/tests/testDebugUnitTest/`，Lint 报告在 `app/build/reports/lint-results-debug.html`。
 
 - **课程学习**打开正确的闭区间实现，提供 7 种内置示例。点击播放控制或进度条回放，比较步骤支持点击图形预测区间并撤销操作。
-- **竞赛训练**直接加载 `[5]`、目标 `5` 的错误版本，参考结果为 `0`，实际结果为 `-1`。切换闭区间循环条件后点击「运行边界测试」，对照基线的 4/7 和修正后的 7/7。
+- **竞赛训练**提供四道专项练习和内置代码测试。代码测试加载 `[5]`、目标 `5` 的错误版本，参考结果为 `0`，实际结果为 `-1`。切换循环条件后可复测对照 4/7 和 7/7。[竞赛训练流程](docs/training.md)
 - **继续二分查找**恢复当前应用会话的最近一次实验进度。横屏可同时查看轨迹和代码，代码支持横向滚动。
 - 在实验页选择 **理解核对**，可离线完成边界、区间方向和换题复核，并修改已有作答。Debug APK 可通过本地服务请求候选诊断。[连接方式与模型状态](docs/diagnosis.md)
 - **链表反转**展示 `previous`、`current`、`next` 和节点可达性。可点击选择连线并对比保存后继与漏保存的轨迹。

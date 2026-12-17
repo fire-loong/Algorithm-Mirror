@@ -57,6 +57,7 @@ internal fun BinaryLab(
     onReplay: (Replay) -> Unit,
     onTest: () -> Unit,
     onVerify: () -> Unit,
+    backLabel: String,
 ) {
     var playing by remember { mutableStateOf(false) }
     val frame = trace.frames[replay.step]
@@ -125,7 +126,7 @@ internal fun BinaryLab(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text("‹ 首页") }
+                TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text(backLabel) }
                 Column {
                     Text(entry, color = Mint, style = MaterialTheme.typography.labelMedium)
                     Text("二分查找", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

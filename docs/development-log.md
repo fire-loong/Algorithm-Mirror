@@ -71,3 +71,8 @@
 - 新增固定三节点图及可编辑的非负边权。参考轨迹分别使用 FIFO 和优先队列，显示距离更新、队列内容、选中的边和终止路径。支持回退、图形缩放及触屏选边。
 - 在 Windows 使用 Gradle 8.10.2 执行 `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug`，构建成功、20 项 Android 单元测试全部通过、Lint 无问题，APK 签名通过。本次 Debug APK 的 SHA-256 为 `1761d7948ad449238cacead5d2d63047cb9ffc6d09926858c27f9fa8cc248751`。
 - V2352A（Android 16）实测从 100% 放大到 120% 再缩回，点击图中 A—C 后将权重加到 2 再改回 1。BFS 得到 `A → B`，回退并重放结果一致。Dijkstra 得到 `A → C → B`，权重和为 2。[操作与真机证据](advanced-labs.md)
+
+## 12 · 竞赛专项练习（T07）
+
+- 首页「竞赛训练」现打开训练入口，包含边界条件、算法选择、复杂度及首个大于等于目标的变式。保留原有内置代码测试，新增本机作答统计与删除入口。[竞赛训练流程](training.md)
+- 使用 Gradle 8.10.2 执行 `:app:assembleDebug :app:testDebugUnitTest :app:lintDebug`，22 项 Android 测试通过，Lint 无问题，APK 签名通过。首次真机流式安装超时，后续验收记录见本阶段后续检查点。
