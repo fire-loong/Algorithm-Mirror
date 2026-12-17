@@ -4,6 +4,8 @@ from dataclasses import asdict
 import json
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from socket import SHUT_WR
+from time import monotonic
 from urllib.parse import urlsplit
 
 from .diagnosis import assess
@@ -32,6 +34,7 @@ class HealthHandler(BaseHTTPRequestHandler):
             return
         if len(lengths[0]) > 4 or int(lengths[0]) > MAX_DIAGNOSIS_BYTES:
             self.send_json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "诊断记录过大"})
+            self.finish_oversized_request(lengths[0])
             return
         if self.headers.get_content_type() != "application/json":
             self.send_json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"error": "请求应为 JSON"})
@@ -62,6 +65,24 @@ class HealthHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format: str, *args) -> None:
         pass
+
+    def finish_oversized_request(self, length: str) -> None:
+        # Windows can reset a connection closed with unread data before the client reads the 413.
+        deadline = monotonic() + 0.25
+        remaining = min(int(length), 65_536) if len(length) <= 5 else 65_536
+        try:
+            self.connection.shutdown(SHUT_WR)
+            while remaining > 0:
+                seconds_left = deadline - monotonic()
+                if seconds_left <= 0:
+                    break
+                self.connection.settimeout(seconds_left)
+                chunk = self.rfile.read1(min(remaining, 8192))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+        except OSError:
+            pass
 
     def send_json(self, status: HTTPStatus, payload: dict) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")

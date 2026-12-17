@@ -15,19 +15,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.algorithmmirror.experiment.BinaryExample
-import com.algorithmmirror.experiment.ExampleResult
+import com.algorithmmirror.experiment.BinaryProgress
 import com.algorithmmirror.experiment.ExampleRun
 import com.algorithmmirror.experiment.InterviewDraft
 import com.algorithmmirror.experiment.LearningStore
 import com.algorithmmirror.experiment.LoopCondition
-import com.algorithmmirror.experiment.Prediction
-import com.algorithmmirror.experiment.PredictionAttempt
 import com.algorithmmirror.experiment.Replay
 import com.algorithmmirror.experiment.evaluateExamples
 import com.algorithmmirror.ui.BinaryLab
@@ -59,57 +56,28 @@ private enum class Entry(val label: String) {
 private enum class CourseLab { LINKED, GRAPH }
 private enum class TrainingPage { MENU, PRACTICE, INTERVIEW }
 
-private val ReplaySaver = listSaver<Replay, Int>(
-    save = { replay ->
-        listOf(replay.step) + replay.attempts.flatMap {
-            listOf(it.step, it.selection.ordinal, it.expected.ordinal)
-        }
-    },
-    restore = { saved ->
-        Replay(saved.first(), saved.drop(1).chunked(3).map { (step, selection, expected) ->
-            PredictionAttempt(step, Prediction.entries[selection], Prediction.entries[expected])
-        })
-    },
-)
-
-private val ExampleRunSaver = listSaver<ExampleRun?, Int>(
-    save = { run ->
-        run?.let { listOf(it.condition.ordinal) + it.results.map(ExampleResult::actual) }.orEmpty()
-    },
-    restore = { saved ->
-        saved.firstOrNull()?.let { condition ->
-            ExampleRun(
-                LoopCondition.entries[condition],
-                BinaryExample.entries.zip(saved.drop(1), ::ExampleResult),
-            )
-        }
-    },
-)
-
-private val VerificationAnswerSaver = listSaver<Map<String, String>, String>(
-    save = { answers -> answers.flatMap { (task, option) -> listOf(task, option) } },
-    restore = { saved -> saved.chunked(2).associate { (task, option) -> task to option } },
-)
-
 @Composable
 private fun MirrorApp() {
     val application = LocalContext.current.applicationContext
     val learning = remember(application) { LearningStore(application) }
     var trainingAnswers by remember { mutableStateOf(learning.trainingAnswers()) }
     var interview by remember { mutableStateOf(learning.interview()) }
+    var binary by remember { mutableStateOf(learning.binary()) }
     var trainingPage by rememberSaveable { mutableStateOf<TrainingPage?>(null) }
     var route by rememberSaveable { mutableStateOf<Entry?>(null) }
-    var lastEntry by rememberSaveable { mutableStateOf(Entry.COURSE) }
-    var example by rememberSaveable { mutableStateOf(BinaryExample.TYPICAL) }
-    var condition by rememberSaveable { mutableStateOf(LoopCondition.INCLUSIVE) }
-    var replay by rememberSaveable(stateSaver = ReplaySaver) { mutableStateOf(Replay()) }
-    var testRun by rememberSaveable(stateSaver = ExampleRunSaver) { mutableStateOf<ExampleRun?>(null) }
     var verifying by rememberSaveable { mutableStateOf(false) }
     var courseLab by rememberSaveable { mutableStateOf<CourseLab?>(null) }
-    var answers by rememberSaveable(stateSaver = VerificationAnswerSaver) {
-        mutableStateOf<Map<String, String>>(emptyMap())
+    val trace = remember(binary.example, binary.condition) { binary.example.trace(binary.condition) }
+    var testRun by remember {
+        mutableStateOf(binary.testedCondition?.let { ExampleRun(it, evaluateExamples(it)) })
     }
-    val trace = remember(example, condition) { example.trace(condition) }
+
+    fun updateBinary(updated: BinaryProgress) {
+        if (updated != binary) {
+            binary = updated
+            learning.saveBinary(updated)
+        }
+    }
 
     BackHandler(route != null || courseLab != null || trainingPage != null) {
         when {
@@ -137,24 +105,21 @@ private fun MirrorApp() {
                     onPractice = { trainingPage = TrainingPage.PRACTICE },
                     onInterview = { trainingPage = TrainingPage.INTERVIEW },
                     onCodeTest = {
-                        lastEntry = Entry.TRAINING
-                        route = lastEntry
-                        example = BinaryExample.SINGLE_HIT
-                        condition = LoopCondition.STRICT
-                        replay = Replay()
-                        testRun = ExampleRun(condition, evaluateExamples(condition))
-                        answers = emptyMap()
+                        route = Entry.TRAINING
+                        testRun = ExampleRun(LoopCondition.STRICT, evaluateExamples(LoopCondition.STRICT))
+                        updateBinary(BinaryProgress(
+                            inTraining = true,
+                            example = BinaryExample.SINGLE_HIT,
+                            condition = LoopCondition.STRICT,
+                            testedCondition = LoopCondition.STRICT,
+                        ))
                     },
                     onClear = {
                         learning.clear()
                         trainingAnswers = emptyMap()
                         interview = InterviewDraft()
-                        lastEntry = Entry.COURSE
-                        example = BinaryExample.TYPICAL
-                        condition = LoopCondition.INCLUSIVE
-                        replay = Replay()
+                        binary = BinaryProgress()
                         testRun = null
-                        answers = emptyMap()
                     },
                 )
             } else if (entry == null && trainingPage == TrainingPage.PRACTICE) {
@@ -177,16 +142,12 @@ private fun MirrorApp() {
                 )
             } else if (entry == null) {
                 HomeScreen(
-                    resumeLabel = "${example.label} · 第 ${replay.step + 1} 步",
-                    onResume = { route = lastEntry },
+                    resumeLabel = "${binary.example.label} · 第 ${binary.replay.step + 1} 步",
+                    onResume = { route = if (binary.inTraining) Entry.TRAINING else Entry.COURSE },
                     onCourse = {
-                        lastEntry = Entry.COURSE
-                        route = lastEntry
-                        example = BinaryExample.TYPICAL
-                        condition = LoopCondition.INCLUSIVE
-                        replay = Replay()
+                        route = Entry.COURSE
+                        updateBinary(BinaryProgress())
                         testRun = null
-                        answers = emptyMap()
                     },
                     onTraining = { trainingPage = TrainingPage.MENU },
                     onLinked = { courseLab = CourseLab.LINKED },
@@ -194,27 +155,24 @@ private fun MirrorApp() {
                 )
             } else if (verifying) {
                 VerificationScreen(
-                    trace, replay.attempts, testRun, answers,
-                    onAnswers = { answers = it }, onBack = { verifying = false },
+                    trace, binary.replay.attempts, testRun, binary.answers,
+                    onAnswers = { updateBinary(binary.copy(answers = it)) }, onBack = { verifying = false },
                 )
             } else {
                 BinaryLab(
                     entry = entry.label,
-                    example = example,
+                    example = binary.example,
                     trace = trace,
-                    replay = replay,
+                    replay = binary.replay,
                     testRun = testRun,
                     onBack = { route = null },
-                    onExample = {
-                        example = it
-                        replay = Replay()
+                    onExample = { updateBinary(binary.copy(example = it, replay = Replay())) },
+                    onCondition = { updateBinary(binary.copy(condition = it, replay = Replay())) },
+                    onReplay = { updateBinary(binary.copy(replay = it)) },
+                    onTest = {
+                        testRun = ExampleRun(binary.condition, evaluateExamples(binary.condition))
+                        updateBinary(binary.copy(testedCondition = binary.condition))
                     },
-                    onCondition = {
-                        condition = it
-                        replay = Replay()
-                    },
-                    onReplay = { replay = it },
-                    onTest = { testRun = ExampleRun(condition, evaluateExamples(condition)) },
                     onVerify = { verifying = true },
                     backLabel = if (trainingPage != null) "‹ 训练" else "‹ 首页",
                 )

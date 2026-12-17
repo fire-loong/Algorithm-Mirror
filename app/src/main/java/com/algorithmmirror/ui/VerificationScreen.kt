@@ -44,6 +44,7 @@ import com.algorithmmirror.experiment.requestDiagnosis
 import com.algorithmmirror.experiment.verificationClues
 import com.algorithmmirror.experiment.verificationRequest
 import java.io.IOException
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -170,6 +171,8 @@ internal fun VerificationScreen(
                                 scope.launch {
                                     try {
                                         diagnosis = withContext(Dispatchers.IO) { requestDiagnosis(payload) }
+                                    } catch (_: SocketTimeoutException) {
+                                        onlineMessage = "本地诊断服务响应超时，可继续做内置题目。"
                                     } catch (_: IOException) {
                                         onlineMessage = "本地诊断服务暂不可用，可继续做内置题目。"
                                     } catch (_: JSONException) {

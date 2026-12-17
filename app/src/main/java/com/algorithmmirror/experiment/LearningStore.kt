@@ -1,11 +1,13 @@
 package com.algorithmmirror.experiment
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
 internal class LearningStore(context: Context) {
     private val preferences = context.getSharedPreferences("learning_records", Context.MODE_PRIVATE)
+    private val verificationTasks by lazy { loadVerificationTasks(context.assets) }
 
     fun trainingAnswers(): Map<String, String> {
         val answers = readObject("training") ?: return emptyMap()
@@ -16,6 +18,47 @@ internal class LearningStore(context: Context) {
 
     fun saveTraining(answers: Map<String, String>) {
         preferences.edit().putString("training", JSONObject(answers).toString()).apply()
+    }
+
+    fun binary(): BinaryProgress {
+        val saved = readObject("binary") ?: return BinaryProgress()
+        val example = BinaryExample.entries.firstOrNull { it.name == saved.opt("example") } ?: return BinaryProgress()
+        val condition = saved.loopCondition("condition") ?: return BinaryProgress()
+        val attempts = saved.optJSONArray("attempts") ?: JSONArray()
+        val selections = (0 until attempts.length()).mapNotNull { index ->
+            val attempt = attempts.optJSONObject(index) ?: return@mapNotNull null
+            val step = attempt.opt("step") as? Int ?: return@mapNotNull null
+            val choice = Prediction.entries.firstOrNull { it.name == attempt.opt("choice") } ?: return@mapNotNull null
+            step to choice
+        }
+        val answers = saved.optJSONObject("answers")
+        return BinaryProgress(
+            inTraining = saved.optBoolean("in_training"),
+            example = example,
+            condition = condition,
+            replay = restoreBinaryReplay(example.trace(condition), saved.optInt("step"), selections),
+            testedCondition = saved.loopCondition("tested_condition"),
+            answers = if (answers == null || answers.length() == 0) emptyMap() else verificationTasks.mapNotNull { task ->
+                val choice = answers.opt(task.id) as? String ?: return@mapNotNull null
+                if (choice in task.options) task.id to choice else null
+            }.toMap(),
+        )
+    }
+
+    fun saveBinary(progress: BinaryProgress) {
+        val attempts = JSONArray()
+        progress.replay.attempts.forEach { attempt ->
+            attempts.put(JSONObject().put("step", attempt.step).put("choice", attempt.selection.name))
+        }
+        val saved = JSONObject()
+            .put("in_training", progress.inTraining)
+            .put("example", progress.example.name)
+            .put("condition", progress.condition.name)
+            .put("step", progress.replay.step)
+            .put("attempts", attempts)
+            .put("tested_condition", progress.testedCondition?.name ?: JSONObject.NULL)
+            .put("answers", JSONObject(progress.answers))
+        preferences.edit().putString("binary", saved.toString()).apply()
     }
 
     fun interview(): InterviewDraft {
@@ -76,8 +119,11 @@ internal class LearningStore(context: Context) {
     private fun JSONObject.reply(key: String): String? =
         (opt(key) as? String)?.trim()?.takeIf { it.isNotEmpty() && it.length <= InterviewAnswerLimit }
 
+    private fun JSONObject.loopCondition(key: String): LoopCondition? =
+        LoopCondition.entries.firstOrNull { it.name == opt(key) }
+
     private fun JSONObject.boundaryRun(): InterviewBoundaryRun? {
-        val mode = LoopCondition.entries.firstOrNull { it.name == opt("condition") } ?: return null
+        val mode = loopCondition("condition") ?: return null
         val passed = opt("passed") as? Int ?: return null
         val total = opt("total") as? Int ?: return null
         val expected = opt("expected") as? Int ?: return null

@@ -37,6 +37,7 @@ import com.algorithmmirror.experiment.localFollowUp
 import com.algorithmmirror.experiment.requestFollowUp
 import com.algorithmmirror.experiment.runInterviewBoundaryTests
 import java.io.IOException
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -179,9 +180,13 @@ private fun InterviewFollowUp(
                             if (result.modelStatus == "used" && result.questionId in prompt.followUps && reply.isBlank()) {
                                 suggestion = result.questionId
                                 message = "已采用 AI 选出的预置追问。"
+                            } else if (result.modelStatus == "timeout") {
+                                message = "模型响应超时，已保留本地追问。"
                             } else {
                                 message = "已保留本地追问。"
                             }
+                        } catch (_: SocketTimeoutException) {
+                            message = "本地服务响应超时，已保留本地追问。"
                         } catch (_: IOException) {
                             message = "本地服务暂不可用，已保留本地追问。"
                         } catch (_: JSONException) {
