@@ -49,19 +49,18 @@ import com.algorithmmirror.experiment.GraphFrame
 import com.algorithmmirror.experiment.GraphMethod
 import com.algorithmmirror.experiment.graphCode
 import com.algorithmmirror.experiment.graphTrace
+import com.algorithmmirror.experiment.pathComparisonGraph
 
 @Composable
-internal fun GraphLab(onBack: () -> Unit) {
-    var method by rememberSaveable { mutableStateOf(GraphMethod.BFS) }
+internal fun GraphLab(onBack: () -> Unit, backLabel: String, initialMethod: GraphMethod) {
+    var method by rememberSaveable { mutableStateOf(initialMethod) }
     var ab by rememberSaveable { mutableIntStateOf(9) }
     var ac by rememberSaveable { mutableIntStateOf(1) }
     var cb by rememberSaveable { mutableIntStateOf(1) }
     var activeEdge by rememberSaveable { mutableIntStateOf(0) }
     var zoom by rememberSaveable { mutableIntStateOf(100) }
     var step by rememberSaveable { mutableIntStateOf(0) }
-    val graph = remember(ab, ac, cb) {
-        GraphCase(3, listOf(GraphEdge(0, 1, ab), GraphEdge(0, 2, ac), GraphEdge(2, 1, cb)), 0, 1)
-    }
+    val graph = remember(ab, ac, cb) { pathComparisonGraph(ab, ac, cb) }
     val frames = remember(graph, method) { graphTrace(graph, method) }
     val frame = frames[step]
     val edge = graph.edges[activeEdge]
@@ -80,6 +79,7 @@ internal fun GraphLab(onBack: () -> Unit) {
     TraceLesson(
         "图最短路径",
         onBack,
+        backLabel,
         experiment = {
             WorkPanel {
                 Text("起点 A · 终点 B", style = MaterialTheme.typography.titleMedium)

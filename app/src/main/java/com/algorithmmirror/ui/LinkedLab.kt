@@ -30,12 +30,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.algorithmmirror.experiment.LinkAction
+import com.algorithmmirror.experiment.linkedReversalExample
 import com.algorithmmirror.experiment.reversalCode
 import com.algorithmmirror.experiment.reversalTrace
 
 @Composable
-internal fun LinkedLab(onBack: () -> Unit) {
-    val values = remember { listOf(2, 5, 8, 11) }
+internal fun LinkedLab(onBack: () -> Unit, backLabel: String) {
+    val values = linkedReversalExample
     var preserveNext by rememberSaveable { mutableStateOf(true) }
     var step by rememberSaveable { mutableIntStateOf(0) }
     var feedback by rememberSaveable { mutableStateOf<String?>(null) }
@@ -55,6 +56,7 @@ internal fun LinkedLab(onBack: () -> Unit) {
     TraceLesson(
         "链表反转",
         onBack,
+        backLabel,
         experiment = {
             WorkPanel {
                 Text("后继指针", style = MaterialTheme.typography.titleMedium)

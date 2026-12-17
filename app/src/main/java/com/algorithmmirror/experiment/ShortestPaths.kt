@@ -9,6 +9,9 @@ internal enum class GraphMethod(val label: String, val objective: String) {
     DIJKSTRA("Dijkstra", "按权重和最小，边权非负"),
 }
 
+internal fun pathComparisonGraph(ab: Int = 9, ac: Int = 1, cb: Int = 1): GraphCase =
+    GraphCase(3, listOf(GraphEdge(0, 1, ab), GraphEdge(0, 2, ac), GraphEdge(2, 1, cb)), 0, 1)
+
 internal data class GraphEdge(val from: Int, val to: Int, val weight: Int) {
     fun other(node: Int): Int = if (from == node) to else from
 }

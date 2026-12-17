@@ -1,0 +1,89 @@
+package com.algorithmmirror.experiment
+
+internal enum class CourseExperiment(val title: String) {
+    BINARY("二分查找实验"),
+    LINKED("链表反转实验"),
+    BFS("BFS 图实验"),
+    DIJKSTRA("Dijkstra 图实验"),
+}
+
+internal enum class CourseTopic(val title: String, val experiments: List<CourseExperiment>) {
+    ARRAY("数组与查找", listOf(CourseExperiment.BINARY)),
+    LIST("链表与指针", listOf(CourseExperiment.LINKED)),
+    GRAPH("图与路径", listOf(CourseExperiment.BFS, CourseExperiment.DIJKSTRA)),
+}
+
+internal data class CourseCheck(val prompt: String, val options: List<TrainingChoice>, val basis: String)
+
+internal data class CourseLesson(
+    val id: String,
+    val version: Int,
+    val title: String,
+    val topic: CourseTopic,
+    val objective: String,
+    val prerequisites: List<String>,
+    val estimatedMinutes: Int,
+    val explanation: String,
+    val interaction: CourseInteraction,
+    val check: CourseCheck,
+    val source: String,
+    val license: String,
+    val reviewStatus: String,
+) {
+    val answerId = interaction.correctAnswer()
+}
+
+internal data class CourseRun(val summary: String, val detail: String, val answerValue: String)
+
+internal enum class CourseInteraction(val operations: List<TrainingChoice>, private val referenceOperation: String) {
+    BINARY_BOUNDARY(listOf(TrainingChoice("strict", "运行 left < right"), TrainingChoice("inclusive", "运行 left <= right")), "strict"),
+    LINKED_SUCCESSOR(listOf(TrainingChoice("save", "保存后继再改链"), TrainingChoice("omit", "直接改链")), "omit"),
+    GRAPH_OBJECTIVE(listOf(TrainingChoice("bfs", "运行 BFS"), TrainingChoice("dijkstra", "运行 Dijkstra")), "dijkstra");
+
+    fun correctAnswer(): String = run(referenceOperation).answerValue
+
+    fun run(operation: String): CourseRun {
+        require(operations.any { it.id == operation })
+        return when (this) {
+            BINARY_BOUNDARY -> runBoundary(if (operation == "strict") LoopCondition.STRICT else LoopCondition.INCLUSIVE)
+            LINKED_SUCCESSOR -> runRewire(preserveNext = operation == "save")
+            GRAPH_OBJECTIVE -> runPath(if (operation == "bfs") GraphMethod.BFS else GraphMethod.DIJKSTRA)
+        }
+    }
+}
+
+private fun runBoundary(condition: LoopCondition): CourseRun {
+    val trace = BinaryExample.SINGLE_HIT.trace(condition)
+    val interval = trace.frames.first { it.action == Action.CHECK_INTERVAL }
+    val compared = trace.frames.count { it.action == Action.COMPARE }
+    val outcome = if (compared > 0) "成立，检查唯一候选。" else "不成立，循环体被跳过。"
+    return CourseRun(
+        "比较 $compared 次，返回 ${trace.result}",
+        "初始闭区间 [${interval.left}, ${interval.right}]。条件 ${interval.left} ${condition.operator} ${interval.right} $outcome",
+        trace.result.toString(),
+    )
+}
+
+private fun runRewire(preserveNext: Boolean): CourseRun {
+    val frame = reversalTrace(linkedReversalExample.size, preserveNext).first { it.action == LinkAction.REWIRE }
+    val current = checkNotNull(frame.current)
+    val saved = frame.next?.let(linkedReversalExample::get)?.toString() ?: "空"
+    val changed = frame.links[current]?.let(linkedReversalExample::get)?.toString() ?: "空"
+    val lost = frame.lost.map(linkedReversalExample::get)
+    return CourseRun(
+        if (lost.isEmpty()) "所有节点仍可访问" else "失去可达性 · ${lost.joinToString("、")}",
+        "节点 ${linkedReversalExample[current]} 改链后，current.next 指向 $changed，保存的 next 指向 $saved。",
+        lost.size.toString(),
+    )
+}
+
+private fun runPath(method: GraphMethod): CourseRun {
+    val graph = pathComparisonGraph()
+    val path = graphTrace(graph, method).last().path
+    val route = path.joinToString(" → ") { ('A' + it).toString() }
+    return CourseRun(
+        "路径 · $route",
+        "${method.objective}。边数 ${path.size - 1}，权重和 ${graph.pathWeight(path)}。",
+        path.joinToString("-") { ('A' + it).toString() },
+    )
+}

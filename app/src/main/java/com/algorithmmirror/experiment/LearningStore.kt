@@ -20,6 +20,40 @@ internal class LearningStore(context: Context) {
         preferences.edit().putString("training", JSONObject(answers).toString()).apply()
     }
 
+    fun course(lessons: List<CourseLesson>): CourseProgress {
+        val saved = readObject("courses") ?: return CourseProgress()
+        val records = saved.optJSONObject("attempts") ?: return CourseProgress()
+        val attempts = lessons.mapNotNull { lesson ->
+            val record = records.optJSONObject(lesson.id) ?: return@mapNotNull null
+            if (record.opt("version") != lesson.version) return@mapNotNull null
+            val explored = record.optJSONArray("explored") ?: JSONArray()
+            lesson.id to CourseAttempt(
+                lesson.version,
+                (0 until explored.length()).mapNotNull { explored.opt(it) as? String }.toSet(),
+                record.opt("operation") as? String,
+                record.opt("answer") as? String,
+            ).checked(lesson)
+        }.toMap()
+        return CourseProgress((saved.opt("last") as? String)?.takeIf { it in attempts }, attempts)
+    }
+
+    fun saveCourse(progress: CourseProgress) {
+        val records = JSONObject()
+        progress.attempts.forEach { (id, attempt) ->
+            records.put(id, JSONObject()
+                .put("version", attempt.version)
+                .put("explored", JSONArray(attempt.explored))
+                .put("operation", attempt.operation)
+                .put("answer", attempt.answer))
+        }
+        val saved = JSONObject().put("last", progress.lastLessonId).put("attempts", records)
+        preferences.edit().putString("courses", saved.toString()).apply()
+    }
+
+    fun clearCourse() {
+        preferences.edit().remove("courses").apply()
+    }
+
     fun binary(): BinaryProgress {
         val saved = readObject("binary") ?: return BinaryProgress()
         val example = BinaryExample.entries.firstOrNull { it.name == saved.opt("example") } ?: return BinaryProgress()

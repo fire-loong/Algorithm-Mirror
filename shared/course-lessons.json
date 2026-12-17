@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lessons": [
+    {
+      "id": "binary-boundary",
+      "version": 1,
+      "title": "二分查找的单元素边界",
+      "category": "ARRAY",
+      "objective": "判断闭区间只剩一个位置时是否需要比较。",
+      "prerequisites": ["有序数组", "从零开始的下标"],
+      "estimatedMinutes": 2,
+      "explanation": "在严格递增数组 [5] 中查找 5。闭区间的左右端点都包含在候选范围内。分别运行两个循环条件，观察唯一的候选位置是否被比较。",
+      "interactionType": "BINARY_BOUNDARY",
+      "check": {
+        "prompt": "在 [5] 中查找 5，若采用 left < right 且循环结束后没有额外检查，程序会返回什么？",
+        "options": [{"id": "0", "label": "0"}, {"id": "-1", "label": "-1"}, {"id": "1", "label": "1"}],
+        "basis": "初始 left 和 right 都是 0。严格小于跳过循环，闭区间条件则会比较下标 0。"
+      },
+      "source": "算法镜原创 · 内置二分查找单元素实验",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
+    },
+    {
+      "id": "linked-successor",
+      "version": 1,
+      "title": "链表反转要保存后继",
+      "category": "LIST",
+      "objective": "在第一次改链前保留通往未处理节点的指针。",
+      "prerequisites": ["单向链表", "next 指针"],
+      "estimatedMinutes": 2,
+      "explanation": "初始链表为 2 → 5 → 8 → 11，previous 为空，current 指向 2。第一次改链会让节点 2 指向 previous。试着分别保留和省略保存步骤，比较还能访问哪些节点。",
+      "interactionType": "LINKED_SUCCESSOR",
+      "check": {
+        "prompt": "直接改链且没有其他引用时，第一次改链后有几个原节点无法从当前指针集合访问？",
+        "options": [{"id": "0", "label": "0 个"}, {"id": "1", "label": "1 个"}, {"id": "3", "label": "3 个"}],
+        "basis": "直接改链会覆盖通往节点 5 的引用。节点 5、8、11 都随这条引用失去访问路径。"
+      },
+      "source": "算法镜原创 · 内置链表反转实验",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
+    },
+    {
+      "id": "graph-path-goal",
+      "version": 1,
+      "title": "BFS 与 Dijkstra 的路径目标",
+      "category": "GRAPH",
+      "objective": "区分经过边数最少与经过边的权重和最小。",
+      "prerequisites": ["顶点与边", "非负边权"],
+      "estimatedMinutes": 3,
+      "explanation": "在同一张无向图中从 A 到 B。边权为 A—B = 9、A—C = 1、C—B = 1。分别运行两种算法，比较路径的边数和权重和。",
+      "interactionType": "GRAPH_OBJECTIVE",
+      "check": {
+        "prompt": "在这张图中，如果目标是从 A 到 B 的权重和最小，应选哪条路径？",
+        "options": [{"id": "A-B", "label": "A → B"}, {"id": "A-C-B", "label": "A → C → B"}, {"id": "A-C", "label": "A → C"}],
+        "basis": "BFS 按边数比较，直达只用 1 条边。非负权 Dijkstra 找到经 C 的路径，权重和为 1 + 1 = 2。"
+      },
+      "source": "算法镜原创 · 内置三节点图实验",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
+    }
+  ]
+}

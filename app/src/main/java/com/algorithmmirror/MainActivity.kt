@@ -21,13 +21,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.algorithmmirror.experiment.BinaryExample
 import com.algorithmmirror.experiment.BinaryProgress
+import com.algorithmmirror.experiment.CourseExperiment
+import com.algorithmmirror.experiment.CourseLesson
+import com.algorithmmirror.experiment.CourseProgress
 import com.algorithmmirror.experiment.ExampleRun
+import com.algorithmmirror.experiment.GraphMethod
 import com.algorithmmirror.experiment.InterviewDraft
 import com.algorithmmirror.experiment.LearningStore
 import com.algorithmmirror.experiment.LoopCondition
 import com.algorithmmirror.experiment.Replay
 import com.algorithmmirror.experiment.evaluateExamples
+import com.algorithmmirror.experiment.loadCourseLessons
 import com.algorithmmirror.ui.BinaryLab
+import com.algorithmmirror.ui.CourseCatalog
+import com.algorithmmirror.ui.CourseLessonScreen
 import com.algorithmmirror.ui.GraphLab
 import com.algorithmmirror.ui.HomeScreen
 import com.algorithmmirror.ui.InterviewScreen
@@ -36,6 +43,8 @@ import com.algorithmmirror.ui.MirrorTheme
 import com.algorithmmirror.ui.TrainingMenu
 import com.algorithmmirror.ui.TrainingPractice
 import com.algorithmmirror.ui.VerificationScreen
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,20 +62,30 @@ private enum class Entry(val label: String) {
     TRAINING("竞赛训练"),
 }
 
-private enum class CourseLab { LINKED, GRAPH }
 private enum class TrainingPage { MENU, PRACTICE, INTERVIEW }
 
 @Composable
 private fun MirrorApp() {
     val application = LocalContext.current.applicationContext
     val learning = remember(application) { LearningStore(application) }
+    val lessons = remember(application) { loadCourseLessons(application.assets) }
+    var courseProgress by remember(learning) { mutableStateOf(learning.course(lessons)) }
     var trainingAnswers by remember { mutableStateOf(learning.trainingAnswers()) }
     var interview by remember { mutableStateOf(learning.interview()) }
     var binary by remember { mutableStateOf(learning.binary()) }
     var trainingPage by rememberSaveable { mutableStateOf<TrainingPage?>(null) }
     var route by rememberSaveable { mutableStateOf<Entry?>(null) }
     var verifying by rememberSaveable { mutableStateOf(false) }
-    var courseLab by rememberSaveable { mutableStateOf<CourseLab?>(null) }
+    var courseLab by rememberSaveable { mutableStateOf<CourseExperiment?>(null) }
+    var catalogOpen by rememberSaveable { mutableStateOf(false) }
+    var lessonId by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeLesson = lessons.firstOrNull { it.id == lessonId }
+    val labBackLabel = when {
+        activeLesson != null -> "‹ 微课"
+        catalogOpen -> "‹ 课程目录"
+        trainingPage != null -> "‹ 训练"
+        else -> "‹ 首页"
+    }
     val trace = remember(binary.example, binary.condition) { binary.example.trace(binary.condition) }
     var testRun by remember {
         mutableStateOf(binary.testedCondition?.let { ExampleRun(it, evaluateExamples(it)) })
@@ -79,11 +98,33 @@ private fun MirrorApp() {
         }
     }
 
-    BackHandler(route != null || courseLab != null || trainingPage != null) {
+    fun updateCourse(updated: CourseProgress) {
+        if (updated != courseProgress) {
+            courseProgress = updated
+            learning.saveCourse(updated)
+        }
+    }
+
+    fun openLesson(lesson: CourseLesson) {
+        updateCourse(courseProgress.update(lesson))
+        lessonId = lesson.id
+    }
+
+    fun resumeBinary() {
+        route = if (binary.inTraining) Entry.TRAINING else Entry.COURSE
+    }
+
+    fun openExperiment(experiment: CourseExperiment) {
+        if (experiment == CourseExperiment.BINARY) resumeBinary() else courseLab = experiment
+    }
+
+    BackHandler(route != null || courseLab != null || trainingPage != null || activeLesson != null || catalogOpen) {
         when {
             courseLab != null -> courseLab = null
             verifying -> verifying = false
             route != null -> route = null
+            activeLesson != null -> lessonId = null
+            catalogOpen -> catalogOpen = false
             trainingPage == TrainingPage.PRACTICE || trainingPage == TrainingPage.INTERVIEW -> {
                 trainingPage = TrainingPage.MENU
             }
@@ -93,10 +134,32 @@ private fun MirrorApp() {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             val entry = route
-            if (courseLab == CourseLab.LINKED) {
-                LinkedLab(onBack = { courseLab = null })
-            } else if (courseLab == CourseLab.GRAPH) {
-                GraphLab(onBack = { courseLab = null })
+            if (courseLab == CourseExperiment.LINKED) {
+                LinkedLab(onBack = { courseLab = null }, backLabel = labBackLabel)
+            } else if (courseLab != null) {
+                GraphLab(
+                    onBack = { courseLab = null }, backLabel = labBackLabel,
+                    initialMethod = if (courseLab == CourseExperiment.DIJKSTRA) GraphMethod.DIJKSTRA else GraphMethod.BFS,
+                )
+            } else if (entry == null && activeLesson != null) {
+                CourseLessonScreen(
+                    lesson = activeLesson,
+                    attempt = courseProgress.attempt(activeLesson),
+                    onAttempt = { updateCourse(courseProgress.update(activeLesson, it)) },
+                    onExperiment = ::openExperiment,
+                    onBack = { lessonId = null },
+                    backLabel = if (catalogOpen) "‹ 课程目录" else "‹ 首页",
+                )
+            } else if (entry == null && catalogOpen) {
+                CourseCatalog(
+                    lessons = lessons, progress = courseProgress, onLesson = ::openLesson,
+                    onExperiment = ::openExperiment,
+                    onClear = {
+                        learning.clearCourse()
+                        courseProgress = CourseProgress()
+                    },
+                    onBack = { catalogOpen = false },
+                )
             } else if (entry == null && trainingPage == TrainingPage.MENU) {
                 TrainingMenu(
                     answers = trainingAnswers,
@@ -120,6 +183,7 @@ private fun MirrorApp() {
                         interview = InterviewDraft()
                         binary = BinaryProgress()
                         testRun = null
+                        courseProgress = CourseProgress()
                     },
                 )
             } else if (entry == null && trainingPage == TrainingPage.PRACTICE) {
@@ -141,17 +205,27 @@ private fun MirrorApp() {
                     onBack = { trainingPage = TrainingPage.MENU },
                 )
             } else if (entry == null) {
+                val resume = courseProgress.continueWith(lessons)
+                val now = System.currentTimeMillis()
+                val localDay = TimeUnit.MILLISECONDS.toDays(now + TimeZone.getDefault().getOffset(now)).toInt()
+                val today = courseProgress.today(lessons, localDay)
                 HomeScreen(
-                    resumeLabel = "${binary.example.label} · 第 ${binary.replay.step + 1} 步",
-                    onResume = { route = if (binary.inTraining) Entry.TRAINING else Entry.COURSE },
+                    resumeLesson = resume.title,
+                    todayLesson = today.title,
+                    todayIsReview = courseProgress.attempt(today).completed(today),
+                    binaryResumeLabel = "${binary.example.label} · 第 ${binary.replay.step + 1} 步",
+                    onResume = { openLesson(resume) },
+                    onToday = { openLesson(today) },
+                    onCatalog = { catalogOpen = true },
+                    onResumeBinary = ::resumeBinary,
                     onCourse = {
                         route = Entry.COURSE
                         updateBinary(BinaryProgress())
                         testRun = null
                     },
                     onTraining = { trainingPage = TrainingPage.MENU },
-                    onLinked = { courseLab = CourseLab.LINKED },
-                    onGraph = { courseLab = CourseLab.GRAPH },
+                    onLinked = { openExperiment(CourseExperiment.LINKED) },
+                    onGraph = { openExperiment(CourseExperiment.BFS) },
                 )
             } else if (verifying) {
                 VerificationScreen(
@@ -174,7 +248,7 @@ private fun MirrorApp() {
                         updateBinary(binary.copy(testedCondition = binary.condition))
                     },
                     onVerify = { verifying = true },
-                    backLabel = if (trainingPage != null) "‹ 训练" else "‹ 首页",
+                    backLabel = labBackLabel,
                 )
             }
         }

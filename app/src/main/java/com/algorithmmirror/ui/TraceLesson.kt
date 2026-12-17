@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 internal fun TraceLesson(
     title: String,
     onBack: () -> Unit,
+    backLabel: String,
     experiment: @Composable () -> Unit,
     code: @Composable () -> Unit,
 ) {
@@ -41,7 +42,7 @@ internal fun TraceLesson(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text("‹ 首页") }
+                TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text(backLabel) }
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             if (useColumns) {

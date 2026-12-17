@@ -1,5 +1,7 @@
 package com.algorithmmirror.experiment
 
+internal val linkedReversalExample = listOf(2, 5, 8, 11)
+
 internal enum class LinkAction(val line: Int, val explanation: String) {
     INITIALIZE(1, "previous 为空，current 指向原链表头。"),
     CHECK(2, "检查 current 是否仍指向一个节点。"),
