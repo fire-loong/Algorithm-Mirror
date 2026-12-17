@@ -171,6 +171,48 @@
       "source": "算法镜原创 · 末元素基准分区轨迹",
       "license": "项目原创，随算法镜分发",
       "reviewStatus": "reviewed"
+    },
+    {
+      "id": "dfs-stack",
+      "version": 1,
+      "title": "DFS 的递归栈",
+      "category": "GRAPH",
+      "objective": "跟踪深度优先搜索的递归进入与返回。",
+      "prerequisites": ["邻点", "栈顶"],
+      "estimatedMinutes": 3,
+      "explanation": "从 A 开始，以字母顺序检查未访问邻点。点按图中节点或用按钮选择下一步。B 和 C 都是值为 2 的独立节点，访问标记按节点区分。完成带环图后试试空图。",
+      "interactionType": "GRAPH_DFS",
+      "check": {
+        "prompt": "在本课的带环图中，节点 D 结束时，返回到哪个仍在栈中的调用？",
+        "options": [{"id": "A", "label": "返回到 A"}, {"id": "B", "label": "返回到 B"}, {"id": "C", "label": "返回到 C"}],
+        "basis": "A 先访问 B，B 再调用 D。D 访问完 C 后出栈，回到仍处于栈顶的 B。"
+      },
+      "source": "算法镜原创 · 无向图递归 DFS 轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
+    },
+    {
+      "id": "tree-orders",
+      "version": 1,
+      "title": "二叉树的三种遍历顺序",
+      "category": "TREE",
+      "objective": "区分先于、介于或晚于左右子树记录根节点。",
+      "prerequisites": ["根节点", "左子树与右子树"],
+      "estimatedMinutes": 3,
+      "explanation": "在同一棵树上切换前序、中序和后序。图中每个节点由字母标识，B 和 C 虽然都是 4，仍要分别访问。点按节点可预测下一次访问或查看当前访问次序。空树是递归边界。",
+      "interactionType": "TREE_TRAVERSALS",
+      "check": {
+        "prompt": "本课这棵树的中序访问次序是什么？",
+        "options": [
+          {"id": "A-B-D-E-C", "label": "A → B → D → E → C"},
+          {"id": "D-B-E-A-C", "label": "D → B → E → A → C"},
+          {"id": "D-E-B-C-A", "label": "D → E → B → C → A"}
+        ],
+        "basis": "中序先访问左子树 D、B、E，再记录根 A，最后访问右子树 C。前序先记根，后序最后记根。"
+      },
+      "source": "算法镜原创 · 二叉树遍历轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
     }
   ]
 }

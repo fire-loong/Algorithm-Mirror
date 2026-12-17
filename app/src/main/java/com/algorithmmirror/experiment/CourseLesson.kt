@@ -13,6 +13,7 @@ internal enum class CourseTopic(val title: String, val experiments: List<CourseE
     GRAPH("图与路径", listOf(CourseExperiment.BFS, CourseExperiment.DIJKSTRA)),
     LINEAR("栈与队列", emptyList()),
     SORT("排序", emptyList()),
+    TREE("树与递归", emptyList()),
 }
 
 internal data class CourseCheck(val prompt: String, val options: List<TrainingChoice>, val basis: String)
@@ -54,7 +55,13 @@ internal enum class CourseInteraction(
     BUBBLE_SORT(sortScenarios("四元素"), optionalOperation = "single"),
     INSERTION_SORT(sortScenarios("插入示例"), optionalOperation = "single"),
     MERGE_SORT(sortScenarios("归并示例"), optionalOperation = "single"),
-    QUICK_PARTITION(sortScenarios("分区示例"), optionalOperation = "single");
+    QUICK_PARTITION(sortScenarios("分区示例"), optionalOperation = "single"),
+    GRAPH_DFS(listOf(TrainingChoice("small", "带环图"), TrainingChoice("empty", "空图"),
+        TrainingChoice("single", "单节点")), optionalOperation = "single"),
+    TREE_TRAVERSALS(listOf(
+        TrainingChoice("pre", "前序"), TrainingChoice("in", "中序"), TrainingChoice("post", "后序"),
+        TrainingChoice("empty", "空树"), TrainingChoice("single", "单节点"),
+    ), optionalOperation = "single");
 
     val isTrace: Boolean get() = referenceOperation == null
     val requiredOperations: List<TrainingChoice> get() = operations.filterNot { it.id == optionalOperation }
@@ -75,6 +82,8 @@ internal enum class CourseInteraction(
             val comparison = frames.indexOfFirst { it.action == PartitionAction.COMPARE && it.values[checkNotNull(it.scan)] == it.pivot }
             if (frames[comparison + 1].action == PartitionAction.MOVE_LEFT) "left" else "right"
         }
+        GRAPH_DFS -> traversalLabel(dfsTrace(dfsExample).first { it.action == DfsAction.RETURN && it.node == 3 }.stack.last())
+        TREE_TRAVERSALS -> treeTrace(treeExample, TreeOrder.INORDER).last().visited.joinToString("-") { traversalLabel(it) }
         else -> run(checkNotNull(referenceOperation)).answerValue
     }
 

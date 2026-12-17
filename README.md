@@ -35,7 +35,7 @@ adb shell am start -n com.algorithmmirror/.MainActivity
 
 在 macOS 或 Linux 上使用 `./gradlew` 执行同样的 Gradle 任务。Wrapper 首次启动会下载 Gradle 8.10.2，也可以用已安装的同版本 Gradle 执行。测试报告在 `app/build/reports/tests/testDebugUnitTest/`，Lint 报告在 `app/build/reports/lint-results-debug.html`。
 
-- **课程目录**提供九门离线微课，包括冒泡排序、插入排序、归并排序和快速排序分区，并可直接进入二分查找、链表反转、BFS 与 Dijkstra 完整实验。
+- **课程目录**提供十一门离线微课，包括 DFS 的递归栈和二叉树的前序、中序、后序遍历，并可直接进入二分查找、链表反转、BFS 与 Dijkstra 完整实验。
 - **继续学习**恢复未完成微课及作答。**今日练习**推荐尚未完成的微课，**今日复习**显示到期题并按作答和自评安排下一次。长按桌面图标可直达继续学习或今日复习。[微课、复习与快捷入口](docs/courses.md)
 - **课程学习**打开正确的闭区间实现，提供 7 种内置示例。点击播放控制或进度条回放，比较步骤支持点击图形预测区间并撤销操作。
 - **竞赛训练**提供四道专项练习和内置代码测试。代码测试加载 `[5]`、目标 `5` 的错误版本，参考结果为 `0`，实际结果为 `-1`。切换循环条件后可复测对照 4/7 和 7/7。[竞赛训练流程](docs/training.md)

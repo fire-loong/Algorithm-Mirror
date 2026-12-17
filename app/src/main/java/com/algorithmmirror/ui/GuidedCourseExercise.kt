@@ -4,6 +4,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -48,13 +50,14 @@ import com.algorithmmirror.experiment.fifoEmptyExample
 import com.algorithmmirror.experiment.fifoTrace
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 internal fun GuidedCourseExercise(lesson: CourseLesson, attempt: CourseAttempt, onAttempt: (CourseAttempt) -> Unit) {
     val interaction = lesson.interaction
     val scenario = attempt.operation ?: interaction.operations.first().id
     val completed = interaction.requiredOperations.count { it.id in attempt.explored }
     WorkPanel {
         Text("动手演练 · $completed/${interaction.requiredOperations.size}", style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             interaction.operations.forEach { option ->
                 FilterChip(
                     selected = scenario == option.id,
@@ -73,6 +76,8 @@ internal fun GuidedCourseExercise(lesson: CourseLesson, attempt: CourseAttempt, 
             CourseInteraction.INSERTION_SORT -> InsertionExercise(scenario, attempt.traceStep, move)
             CourseInteraction.MERGE_SORT -> MergeExercise(scenario, attempt.traceStep, move)
             CourseInteraction.QUICK_PARTITION -> PartitionExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.GRAPH_DFS -> DfsExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.TREE_TRAVERSALS -> TreeExercise(scenario, attempt.traceStep, move)
             else -> error("本课使用运行对照")
         }
     }
