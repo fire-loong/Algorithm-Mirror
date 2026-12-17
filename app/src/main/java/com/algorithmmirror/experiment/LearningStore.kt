@@ -38,6 +38,10 @@ internal class LearningStore(context: Context) {
     }
 
     fun saveCourse(progress: CourseProgress) {
+        preferences.edit().putString("courses", encodeCourse(progress)).apply()
+    }
+
+    private fun encodeCourse(progress: CourseProgress): String {
         val records = JSONObject()
         progress.attempts.forEach { (id, attempt) ->
             records.put(id, JSONObject()
@@ -46,12 +50,42 @@ internal class LearningStore(context: Context) {
                 .put("operation", attempt.operation)
                 .put("answer", attempt.answer))
         }
-        val saved = JSONObject().put("last", progress.lastLessonId).put("attempts", records)
-        preferences.edit().putString("courses", saved.toString()).apply()
+        return JSONObject().put("last", progress.lastLessonId).put("attempts", records).toString()
     }
 
     fun clearCourse() {
         preferences.edit().remove("courses").apply()
+    }
+
+    fun review(lessons: List<CourseLesson>): ReviewProgress? {
+        if (!preferences.contains("review")) return null
+        val saved = readObject("review") ?: return ReviewProgress()
+        val records = saved.optJSONObject("records")
+        val valid = lessons.mapNotNull { lesson ->
+            val record = records?.optJSONObject(lesson.id) ?: return@mapNotNull null
+            if (record.opt("version") != lesson.version) return@mapNotNull null
+            val dueDay = record.opt("due_day") as? Int ?: return@mapNotNull null
+            val rating = ReviewRating.entries.firstOrNull { it.name == record.opt("rating") }
+            lesson.id to ReviewRecord(lesson.version, dueDay, rating)
+        }.toMap()
+        return ReviewProgress(saved.optBoolean("suggestions", true), valid)
+    }
+
+    fun saveReview(progress: ReviewProgress) {
+        preferences.edit().putString("review", encodeReview(progress)).apply()
+    }
+
+    fun saveCourseAnswer(course: CourseProgress, review: ReviewProgress) {
+        preferences.edit().putString("courses", encodeCourse(course)).putString("review", encodeReview(review)).apply()
+    }
+
+    private fun encodeReview(progress: ReviewProgress): String {
+        val records = JSONObject()
+        progress.records.forEach { (id, record) ->
+            records.put(id, JSONObject().put("version", record.version)
+                .put("due_day", record.dueDay).put("rating", record.rating?.name))
+        }
+        return JSONObject().put("suggestions", progress.suggestionsEnabled).put("records", records).toString()
     }
 
     fun binary(): BinaryProgress {

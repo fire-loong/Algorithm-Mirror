@@ -89,6 +89,7 @@ internal fun CourseLessonScreen(
     lesson: CourseLesson,
     attempt: CourseAttempt,
     onAttempt: (CourseAttempt) -> Unit,
+    onAnswer: (String) -> Unit,
     onExperiment: (CourseExperiment) -> Unit,
     onBack: () -> Unit,
     backLabel: String,
@@ -126,7 +127,7 @@ internal fun CourseLessonScreen(
             if (!ready) Text("先运行两种操作，再选择答案。", color = SecondaryText)
             lesson.check.options.forEach { option ->
                 OutlinedButton(
-                    onClick = { onAttempt(attempt.answer(lesson, option.id)) },
+                    onClick = { onAnswer(option.id) },
                     enabled = ready,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text(if (attempt.answer == option.id) "已选 · ${option.label}" else option.label) }

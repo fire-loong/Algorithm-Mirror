@@ -43,10 +43,10 @@ internal data class CourseProgress(
     fun continueWith(lessons: List<CourseLesson>): CourseLesson {
         val recent = lessons.firstOrNull { it.id == lastLessonId }
         return recent?.takeUnless { attempt(it).completed(it) }
-            ?: lessons.firstOrNull { !attempt(it).completed(it) }
+            ?: nextPractice(lessons)
             ?: recent ?: lessons.first()
     }
 
-    fun today(lessons: List<CourseLesson>, localDay: Int): CourseLesson =
-        lessons.firstOrNull { !attempt(it).completed(it) } ?: lessons[localDay.mod(lessons.size)]
+    fun nextPractice(lessons: List<CourseLesson>): CourseLesson? =
+        lessons.firstOrNull { !attempt(it).completed(it) }
 }

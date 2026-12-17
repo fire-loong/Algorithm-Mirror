@@ -92,7 +92,7 @@ internal fun TrainingMenu(
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text("删除本机学习数据？") },
-            text = { Text("将清除微课进度、专项练习、面试回答与测试、验证记录及二分查找回放进度。") },
+            text = { Text("将清除复习记录、微课进度、专项练习、面试回答与测试、验证记录及二分查找回放进度。") },
             confirmButton = {
                 TextButton(onClick = {
                     onClear()

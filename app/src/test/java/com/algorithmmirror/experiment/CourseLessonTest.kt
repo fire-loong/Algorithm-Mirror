@@ -5,6 +5,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 
 class CourseLessonTest {
     @Test fun binaryBoundaryComparesTheOnlyElementUnderInclusiveCondition() {
@@ -57,14 +59,66 @@ class CourseLessonTest {
         val lessons = listOf(array, list)
         val started = CourseProgress().update(list)
         assertEquals(list, started.continueWith(lessons))
-        assertEquals(array, started.today(lessons, localDay = 1))
+        assertEquals(array, started.nextPractice(lessons))
 
         val oneDone = started.update(array, completed(array))
         assertEquals(list, oneDone.continueWith(lessons))
-        assertEquals(list, oneDone.today(lessons, localDay = 0))
+        assertEquals(list, oneDone.nextPractice(lessons))
         val allDone = oneDone.update(list, completed(list))
-        assertEquals(array, allDone.today(lessons, localDay = 0))
-        assertEquals(list, allDone.today(lessons, localDay = 1))
+        assertNull(allDone.nextPractice(lessons))
+    }
+
+    @Test fun migrationQueuesOnlyLessonsWithExistingAnswers() {
+        val array = lesson(CourseInteraction.BINARY_BOUNDARY)
+        val list = lesson(CourseInteraction.LINKED_SUCCESSOR)
+        val course = CourseProgress().update(array, completed(array)).update(list)
+        val review = ReviewProgress.fromCourses(listOf(array, list), course, today = 40)
+        assertEquals(listOf(array), review.due(listOf(array, list), today = 40))
+        assertTrue(review.due(listOf(array, list), today = 39).isEmpty())
+    }
+
+    @Test fun courseAnswersQueueByCorrectnessAndKeepExistingRatedInterval() {
+        val lesson = lesson(CourseInteraction.BINARY_BOUNDARY)
+        val wrong = ReviewProgress().queueAnswer(lesson, "wrong", today = 40)
+        assertEquals(listOf(lesson), wrong.due(listOf(lesson), today = 40))
+        val corrected = wrong.queueAnswer(lesson, lesson.answerId, today = 40)
+        assertTrue(corrected.due(listOf(lesson), today = 40).isEmpty())
+        assertEquals(listOf(lesson), corrected.due(listOf(lesson), today = 41))
+        val rated = corrected.rate(lesson, lesson.answerId, ReviewRating.MASTERED, today = 41)
+        assertEquals(rated, rated.queueAnswer(lesson, "wrong", today = 42))
+    }
+
+    @Test fun selfRatingsUseOneThreeAndSevenDaysAndErrorsUseOneDay() {
+        val lesson = lesson(CourseInteraction.BINARY_BOUNDARY)
+        val offsets = listOf(1, 3, 7)
+        ReviewRating.entries.zip(offsets).forEach { (rating, days) ->
+            val reviewed = ReviewProgress().rate(lesson, lesson.answerId, rating, today = 40)
+            assertEquals(ReviewRecord(lesson.version, 40 + days, rating), reviewed.records[lesson.id])
+            assertEquals(listOf(lesson), reviewed.due(listOf(lesson), today = 40 + days))
+            val wrong = reviewed.rate(lesson, "wrong", rating, today = 48)
+            assertEquals(ReviewRecord(lesson.version, 49, rating), wrong.records[lesson.id])
+        }
+    }
+
+    @Test fun dueQueueOrdersOldestAndFiltersChangedContentEvenWhenSuggestionsAreOff() {
+        val array = lesson(CourseInteraction.BINARY_BOUNDARY)
+        val list = lesson(CourseInteraction.LINKED_SUCCESSOR)
+        val graph = lesson(CourseInteraction.GRAPH_OBJECTIVE)
+        val review = ReviewProgress(suggestionsEnabled = false, records = mapOf(
+            array.id to ReviewRecord(array.version, 40),
+            list.id to ReviewRecord(list.version, 39),
+            graph.id to ReviewRecord(graph.version + 1, 38),
+        ))
+        assertEquals(listOf(list, array), review.due(listOf(array, list, graph), today = 40))
+        assertTrue(review.copy(records = emptyMap()).due(listOf(array, list, graph), today = 40).isEmpty())
+    }
+
+    @Test fun reviewDayChangesAtTheDevicesLocalMidnight() {
+        val atSixteenUtc = TimeUnit.HOURS.toMillis(16)
+        val east = TimeZone.getTimeZone("GMT+08:00")
+        assertEquals(0, localReviewDay(atSixteenUtc - 1, east))
+        assertEquals(1, localReviewDay(atSixteenUtc, east))
+        assertEquals(0, localReviewDay(atSixteenUtc, TimeZone.getTimeZone("UTC")))
     }
 
     private fun completed(lesson: CourseLesson): CourseAttempt = lesson.interaction.operations

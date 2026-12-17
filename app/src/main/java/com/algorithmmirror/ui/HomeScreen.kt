@@ -27,11 +27,12 @@ import com.algorithmmirror.BuildConfig
 @Composable
 internal fun HomeScreen(
     resumeLesson: String,
-    todayLesson: String,
-    todayIsReview: Boolean,
+    todayLesson: String?,
+    reviewSummary: String,
     binaryResumeLabel: String,
     onResume: () -> Unit,
     onToday: () -> Unit,
+    onReview: () -> Unit,
     onCatalog: () -> Unit,
     onResumeBinary: () -> Unit,
     onCourse: () -> Unit,
@@ -60,7 +61,8 @@ internal fun HomeScreen(
                     Text("继续学习")
                 }
             }
-            val todayDescription = if (todayIsReview) "复盘 · $todayLesson" else todayLesson
+            EntryCard("今日复习", reviewSummary, onReview)
+            val todayDescription = todayLesson ?: "从课程目录选择微课"
             if (showColumns) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     EntryCard("今日练习", todayDescription, onToday, Modifier.weight(1f))

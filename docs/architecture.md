@@ -16,7 +16,7 @@ flowchart LR
   Cpp[Windows 预置 C++ 命令行] --> Result[实际输出、反例与重放标识]
 ```
 
-客户端缓存二分查找进度、微课进度、专项作答和面试文字。轨迹和测试证据来自内置样例。共享数据样例为 `shared/binary-verification-tasks.json`、`shared/interview-questions.json`、`shared/course-lessons.json` 与 `[5]`、目标 `5` 的边界用例。匿名试用包不声明网络权限，独立保存学习记录。研发版与匿名试用版的安装及实测配置见[工程验收](engineering-acceptance.md)。
+客户端缓存二分查找进度、微课进度、复习日期与自评、专项作答和面试文字。轨迹和测试证据来自内置样例。共享数据样例为 `shared/binary-verification-tasks.json`、`shared/interview-questions.json`、`shared/course-lessons.json` 与 `[5]`、目标 `5` 的边界用例。匿名试用包不声明网络权限，独立保存学习记录。研发版与匿名试用版的安装及实测配置见[工程验收](engineering-acceptance.md)。
 
 ## 二分查找规格
 

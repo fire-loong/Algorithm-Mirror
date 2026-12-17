@@ -1,5 +1,6 @@
 package com.algorithmmirror
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,8 +33,10 @@ import com.algorithmmirror.experiment.InterviewDraft
 import com.algorithmmirror.experiment.LearningStore
 import com.algorithmmirror.experiment.LoopCondition
 import com.algorithmmirror.experiment.Replay
+import com.algorithmmirror.experiment.ReviewProgress
 import com.algorithmmirror.experiment.evaluateExamples
 import com.algorithmmirror.experiment.loadCourseLessons
+import com.algorithmmirror.experiment.localReviewDay
 import com.algorithmmirror.ui.BinaryLab
 import com.algorithmmirror.ui.CourseCatalog
 import com.algorithmmirror.ui.CourseLessonScreen
@@ -40,20 +45,36 @@ import com.algorithmmirror.ui.HomeScreen
 import com.algorithmmirror.ui.InterviewScreen
 import com.algorithmmirror.ui.LinkedLab
 import com.algorithmmirror.ui.MirrorTheme
+import com.algorithmmirror.ui.ReviewQuiz
+import com.algorithmmirror.ui.ReviewScreen
 import com.algorithmmirror.ui.TrainingMenu
 import com.algorithmmirror.ui.TrainingPractice
 import com.algorithmmirror.ui.VerificationScreen
-import java.util.TimeZone
-import java.util.concurrent.TimeUnit
+import com.algorithmmirror.ui.reviewDate
 
 class MainActivity : ComponentActivity() {
+    private var shortcut by mutableStateOf<StudyShortcut?>(null)
+    private var reviewDay by mutableIntStateOf(localReviewDay())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) shortcut = StudyShortcut.fromAction(intent.action)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.rgb(11, 17, 26)),
         )
-        setContent { MirrorTheme { MirrorApp() } }
+        setContent { MirrorTheme { MirrorApp(shortcut, reviewDay, onShortcutHandled = { shortcut = null }) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        StudyShortcut.fromAction(intent.action)?.let { shortcut = it }
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        reviewDay = localReviewDay()
+        publishStudyShortcuts(this)
     }
 }
 
@@ -65,11 +86,14 @@ private enum class Entry(val label: String) {
 private enum class TrainingPage { MENU, PRACTICE, INTERVIEW }
 
 @Composable
-private fun MirrorApp() {
+private fun MirrorApp(shortcut: StudyShortcut?, dayAtResume: Int, onShortcutHandled: () -> Unit) {
     val application = LocalContext.current.applicationContext
     val learning = remember(application) { LearningStore(application) }
     val lessons = remember(application) { loadCourseLessons(application.assets) }
     var courseProgress by remember(learning) { mutableStateOf(learning.course(lessons)) }
+    val savedReview = remember(learning) { learning.review(lessons) }
+    var day by remember(dayAtResume) { mutableIntStateOf(dayAtResume) }
+    var review by remember(learning) { mutableStateOf(savedReview ?: ReviewProgress.fromCourses(lessons, courseProgress, day)) }
     var trainingAnswers by remember { mutableStateOf(learning.trainingAnswers()) }
     var interview by remember { mutableStateOf(learning.interview()) }
     var binary by remember { mutableStateOf(learning.binary()) }
@@ -79,7 +103,11 @@ private fun MirrorApp() {
     var courseLab by rememberSaveable { mutableStateOf<CourseExperiment?>(null) }
     var catalogOpen by rememberSaveable { mutableStateOf(false) }
     var lessonId by rememberSaveable { mutableStateOf<String?>(null) }
+    var reviewOpen by rememberSaveable { mutableStateOf(false) }
+    var reviewLessonId by rememberSaveable { mutableStateOf<String?>(null) }
+    var reviewResult by rememberSaveable { mutableStateOf<String?>(null) }
     val activeLesson = lessons.firstOrNull { it.id == lessonId }
+    val reviewLesson = lessons.firstOrNull { it.id == reviewLessonId }
     val labBackLabel = when {
         activeLesson != null -> "‹ 微课"
         catalogOpen -> "‹ 课程目录"
@@ -118,13 +146,48 @@ private fun MirrorApp() {
         if (experiment == CourseExperiment.BINARY) resumeBinary() else courseLab = experiment
     }
 
-    BackHandler(route != null || courseLab != null || trainingPage != null || activeLesson != null || catalogOpen) {
+    fun updateReview(next: ReviewProgress) {
+        review = next
+        learning.saveReview(next)
+    }
+
+    fun openReview() {
+        day = localReviewDay()
+        reviewResult = null
+        reviewOpen = true
+    }
+
+    LaunchedEffect(learning) {
+        if (savedReview == null) learning.saveReview(review)
+    }
+
+    LaunchedEffect(shortcut) {
+        if (shortcut != null) {
+            route = null
+            verifying = false
+            courseLab = null
+            catalogOpen = false
+            trainingPage = null
+            lessonId = null
+            reviewOpen = false
+            reviewLessonId = null
+            when (shortcut) {
+                StudyShortcut.CONTINUE -> openLesson(courseProgress.continueWith(lessons))
+                StudyShortcut.REVIEW -> openReview()
+            }
+            onShortcutHandled()
+        }
+    }
+
+    BackHandler(route != null || courseLab != null || trainingPage != null || activeLesson != null || catalogOpen || reviewOpen) {
         when {
             courseLab != null -> courseLab = null
             verifying -> verifying = false
             route != null -> route = null
             activeLesson != null -> lessonId = null
             catalogOpen -> catalogOpen = false
+            reviewLesson != null -> reviewLessonId = null
+            reviewOpen -> reviewOpen = false
             trainingPage == TrainingPage.PRACTICE || trainingPage == TrainingPage.INTERVIEW -> {
                 trainingPage = TrainingPage.MENU
             }
@@ -146,6 +209,13 @@ private fun MirrorApp() {
                     lesson = activeLesson,
                     attempt = courseProgress.attempt(activeLesson),
                     onAttempt = { updateCourse(courseProgress.update(activeLesson, it)) },
+                    onAnswer = { choice ->
+                        val answered = courseProgress.attempt(activeLesson).answer(activeLesson, choice)
+                        day = localReviewDay()
+                        courseProgress = courseProgress.update(activeLesson, answered)
+                        review = review.queueAnswer(activeLesson, choice, day)
+                        learning.saveCourseAnswer(courseProgress, review)
+                    },
                     onExperiment = ::openExperiment,
                     onBack = { lessonId = null },
                     backLabel = if (catalogOpen) "‹ 课程目录" else "‹ 首页",
@@ -159,6 +229,33 @@ private fun MirrorApp() {
                         courseProgress = CourseProgress()
                     },
                     onBack = { catalogOpen = false },
+                )
+            } else if (reviewOpen && reviewLesson != null) {
+                ReviewQuiz(
+                    lesson = reviewLesson,
+                    onRate = { choice, rating ->
+                        day = localReviewDay()
+                        val updated = review.rate(reviewLesson, choice, rating, day)
+                        updateReview(updated)
+                        reviewResult = "已记录，下次复习 ${reviewDate(updated.records.getValue(reviewLesson.id).dueDay)}。"
+                        reviewLessonId = null
+                    },
+                    onBack = { reviewLessonId = null },
+                )
+            } else if (reviewOpen) {
+                ReviewScreen(
+                    lessons = lessons, progress = review, today = day, result = reviewResult,
+                    onLesson = {
+                        day = localReviewDay()
+                        reviewResult = null
+                        if (it in review.due(lessons, day)) reviewLessonId = it.id
+                    },
+                    onSuggestions = { updateReview(review.copy(suggestionsEnabled = it)) },
+                    onClear = {
+                        updateReview(review.copy(records = emptyMap()))
+                        reviewResult = null
+                    },
+                    onBack = { reviewOpen = false },
                 )
             } else if (entry == null && trainingPage == TrainingPage.MENU) {
                 TrainingMenu(
@@ -184,6 +281,8 @@ private fun MirrorApp() {
                         binary = BinaryProgress()
                         testRun = null
                         courseProgress = CourseProgress()
+                        review = ReviewProgress()
+                        reviewResult = null
                     },
                 )
             } else if (entry == null && trainingPage == TrainingPage.PRACTICE) {
@@ -206,16 +305,17 @@ private fun MirrorApp() {
                 )
             } else if (entry == null) {
                 val resume = courseProgress.continueWith(lessons)
-                val now = System.currentTimeMillis()
-                val localDay = TimeUnit.MILLISECONDS.toDays(now + TimeZone.getDefault().getOffset(now)).toInt()
-                val today = courseProgress.today(lessons, localDay)
+                val practice = if (review.suggestionsEnabled) courseProgress.nextPractice(lessons) else null
+                val reviewSummary = if (review.suggestionsEnabled) "到期复习 · ${review.due(lessons, day).size} 项"
+                    else "打开本机复习队列"
                 HomeScreen(
                     resumeLesson = resume.title,
-                    todayLesson = today.title,
-                    todayIsReview = courseProgress.attempt(today).completed(today),
+                    todayLesson = practice?.title,
+                    reviewSummary = reviewSummary,
                     binaryResumeLabel = "${binary.example.label} · 第 ${binary.replay.step + 1} 步",
                     onResume = { openLesson(resume) },
-                    onToday = { openLesson(today) },
+                    onToday = { if (practice == null) catalogOpen = true else openLesson(practice) },
+                    onReview = ::openReview,
                     onCatalog = { catalogOpen = true },
                     onResumeBinary = ::resumeBinary,
                     onCourse = {
