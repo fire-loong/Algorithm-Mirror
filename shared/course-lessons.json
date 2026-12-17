@@ -57,6 +57,63 @@
       "source": "算法镜原创 · 内置三节点图实验",
       "license": "项目原创，随算法镜分发",
       "reviewStatus": "reviewed"
+    },
+    {
+      "id": "stack-brackets",
+      "version": 1,
+      "title": "栈顶操作与括号匹配",
+      "category": "LINEAR",
+      "objective": "用栈顶核对右括号，并识别空栈边界。",
+      "prerequisites": ["括号对"],
+      "estimatedMinutes": 2,
+      "explanation": "从左到右读括号。左括号压栈，右括号只能匹配栈顶。先完成 ([])，再尝试让 ] 成为输入的第一个字符。",
+      "interactionType": "BRACKET_STACK",
+      "check": {
+        "prompt": "读完前缀 ([ 后，下一个符号是 ]。哪个字符从栈顶弹出？",
+        "options": [{"id": "(", "label": "左圆括号 ("}, {"id": "[", "label": "左方括号 ["}, {"id": "none", "label": "没有字符弹出"}],
+        "basis": "左方括号比左圆括号晚入栈，位于栈顶，与右方括号匹配。空栈遇到右括号时无法作同样的匹配。"
+      },
+      "source": "算法镜原创 · 括号栈轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
+    },
+    {
+      "id": "queue-fifo",
+      "version": 1,
+      "title": "队列的先进先出",
+      "category": "LINEAR",
+      "objective": "跟踪 BFS 的等待队列，并区分队头和队尾。",
+      "prerequisites": ["顺序排列", "相邻节点"],
+      "estimatedMinutes": 3,
+      "explanation": "BFS 从 A 出发，依次发现 B、C，访问 B 时再发现 D。新节点加入队尾，下一次取出的节点来自队头。再运行空队列边界。",
+      "interactionType": "FIFO_QUEUE",
+      "check": {
+        "prompt": "B、C 正在排队。先出队一次，再将 D 入队，队头到队尾是什么？",
+        "options": [{"id": "D,C", "label": "D → C"}, {"id": "C,D", "label": "C → D"}, {"id": "B,D", "label": "B → D"}],
+        "basis": "先取队头 B，C 留在队头，D 从尾部进入。空队列出队时没有元素可取。"
+      },
+      "source": "算法镜原创 · BFS 等待队列轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
+    },
+    {
+      "id": "bubble-pass",
+      "version": 1,
+      "title": "冒泡排序的一轮结束了什么",
+      "category": "SORT",
+      "objective": "识别一轮比较后排好序的右端位置。",
+      "prerequisites": ["数组下标", "相邻元素大小比较"],
+      "estimatedMinutes": 3,
+      "explanation": "对 [4,2,2,1] 升序排序。从左到右比较相邻元素，仅在左边较大时交换。观察一轮完成后的右端，再运行空数组。单元素可选做。",
+      "interactionType": "BUBBLE_SORT",
+      "check": {
+        "prompt": "用该方法处理 [4,2,2,1]，第一轮完成时，最大值 4 位于哪个从零起算的下标？",
+        "options": [{"id": "0", "label": "下标 0"}, {"id": "2", "label": "下标 2"}, {"id": "3", "label": "下标 3"}],
+        "basis": "一轮相邻比较把最大值推进到当前未排序范围的右端。空数组和单元素直接结束，均无需比较。"
+      },
+      "source": "算法镜原创 · 小数组冒泡排序轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
     }
   ]
 }

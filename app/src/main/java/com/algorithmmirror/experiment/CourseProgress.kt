@@ -5,8 +5,9 @@ internal data class CourseAttempt(
     val explored: Set<String> = emptySet(),
     val operation: String? = null,
     val answer: String? = null,
+    val traceStep: Int = 0,
 ) {
-    fun canAnswer(lesson: CourseLesson): Boolean = lesson.interaction.operations.all { it.id in explored }
+    fun canAnswer(lesson: CourseLesson): Boolean = lesson.interaction.requiredOperations.all { it.id in explored }
 
     fun completed(lesson: CourseLesson): Boolean = canAnswer(lesson) && answer == lesson.answerId
 
@@ -20,13 +21,29 @@ internal data class CourseAttempt(
         return copy(answer = choice)
     }
 
+    fun selectScenario(lesson: CourseLesson, choice: String): CourseAttempt {
+        require(lesson.interaction.isTrace && lesson.interaction.operations.any { it.id == choice })
+        return copy(operation = choice, traceStep = 0)
+    }
+
+    fun moveThrough(lesson: CourseLesson, choice: String, step: Int, lastStep: Int): CourseAttempt {
+        require(lastStep > 0)
+        val next = step.coerceIn(0, lastStep)
+        return selectScenario(lesson, choice).copy(
+            traceStep = next,
+            explored = if (next == lastStep) explored + choice else explored,
+        )
+    }
+
     fun checked(lesson: CourseLesson): CourseAttempt {
         if (version != lesson.version) return CourseAttempt(lesson.version)
         val valid = lesson.interaction.operations.map { it.id }.toSet()
+        val selected = operation?.takeIf { it in valid && (lesson.interaction.isTrace || it in explored) }
         return copy(
             explored = explored.intersect(valid),
-            operation = operation?.takeIf { it in explored && it in valid },
+            operation = selected,
             answer = answer?.takeIf { canAnswer(lesson) && lesson.check.options.any { option -> option.id == it } },
+            traceStep = if (lesson.interaction.isTrace && selected != null) traceStep.coerceAtLeast(0) else 0,
         )
     }
 }

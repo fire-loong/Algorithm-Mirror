@@ -32,6 +32,7 @@ internal class LearningStore(context: Context) {
                 (0 until explored.length()).mapNotNull { explored.opt(it) as? String }.toSet(),
                 record.opt("operation") as? String,
                 record.opt("answer") as? String,
+                record.optInt("trace_step"),
             ).checked(lesson)
         }.toMap()
         return CourseProgress((saved.opt("last") as? String)?.takeIf { it in attempts }, attempts)
@@ -48,7 +49,8 @@ internal class LearningStore(context: Context) {
                 .put("version", attempt.version)
                 .put("explored", JSONArray(attempt.explored))
                 .put("operation", attempt.operation)
-                .put("answer", attempt.answer))
+                .put("answer", attempt.answer)
+                .put("trace_step", attempt.traceStep))
         }
         return JSONObject().put("last", progress.lastLessonId).put("attempts", records).toString()
     }

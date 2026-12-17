@@ -11,6 +11,8 @@ internal enum class CourseTopic(val title: String, val experiments: List<CourseE
     ARRAY("数组与查找", listOf(CourseExperiment.BINARY)),
     LIST("链表与指针", listOf(CourseExperiment.LINKED)),
     GRAPH("图与路径", listOf(CourseExperiment.BFS, CourseExperiment.DIJKSTRA)),
+    LINEAR("栈与队列", emptyList()),
+    SORT("排序", emptyList()),
 }
 
 internal data class CourseCheck(val prompt: String, val options: List<TrainingChoice>, val basis: String)
@@ -35,12 +37,29 @@ internal data class CourseLesson(
 
 internal data class CourseRun(val summary: String, val detail: String, val answerValue: String)
 
-internal enum class CourseInteraction(val operations: List<TrainingChoice>, private val referenceOperation: String) {
+internal enum class CourseInteraction(
+    val operations: List<TrainingChoice>,
+    private val referenceOperation: String? = null,
+    private val optionalOperation: String? = null,
+) {
     BINARY_BOUNDARY(listOf(TrainingChoice("strict", "运行 left < right"), TrainingChoice("inclusive", "运行 left <= right")), "strict"),
     LINKED_SUCCESSOR(listOf(TrainingChoice("save", "保存后继再改链"), TrainingChoice("omit", "直接改链")), "omit"),
-    GRAPH_OBJECTIVE(listOf(TrainingChoice("bfs", "运行 BFS"), TrainingChoice("dijkstra", "运行 Dijkstra")), "dijkstra");
+    GRAPH_OBJECTIVE(listOf(TrainingChoice("bfs", "运行 BFS"), TrainingChoice("dijkstra", "运行 Dijkstra")), "dijkstra"),
+    BRACKET_STACK(listOf(TrainingChoice("nested", "嵌套括号"), TrainingChoice("empty", "空栈边界"))),
+    FIFO_QUEUE(listOf(TrainingChoice("bfs", "BFS 队列"), TrainingChoice("empty", "空队列边界"))),
+    BUBBLE_SORT(listOf(TrainingChoice("small", "四元素"), TrainingChoice("empty", "空数组"),
+        TrainingChoice("single", "单元素")), optionalOperation = "single");
 
-    fun correctAnswer(): String = run(referenceOperation).answerValue
+    val isTrace: Boolean get() = referenceOperation == null
+    val requiredOperations: List<TrainingChoice> get() = operations.filterNot { it.id == optionalOperation }
+
+    fun correctAnswer(): String = when (this) {
+        BRACKET_STACK -> bracketTrace(bracketExample)[2].stack.last().toString()
+        FIFO_QUEUE -> fifoTrace(fifoBfsExample).first { it.action == FifoAction.ENQUEUE && it.value == "D" }
+            .queue.joinToString(",")
+        BUBBLE_SORT -> bubbleTrace(bubbleExample).first { it.action == BubbleAction.PASS_COMPLETE }.sortedFrom.toString()
+        else -> run(checkNotNull(referenceOperation)).answerValue
+    }
 
     fun run(operation: String): CourseRun {
         require(operations.any { it.id == operation })
@@ -48,6 +67,7 @@ internal enum class CourseInteraction(val operations: List<TrainingChoice>, priv
             BINARY_BOUNDARY -> runBoundary(if (operation == "strict") LoopCondition.STRICT else LoopCondition.INCLUSIVE)
             LINKED_SUCCESSOR -> runRewire(preserveNext = operation == "save")
             GRAPH_OBJECTIVE -> runPath(if (operation == "bfs") GraphMethod.BFS else GraphMethod.DIJKSTRA)
+            else -> error("逐步微课由独立轨迹执行")
         }
     }
 }

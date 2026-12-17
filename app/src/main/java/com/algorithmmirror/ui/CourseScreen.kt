@@ -94,7 +94,6 @@ internal fun CourseLessonScreen(
     onBack: () -> Unit,
     backLabel: String,
 ) {
-    val result = remember(lesson, attempt.operation) { attempt.operation?.let(lesson.interaction::run) }
     LearningPage("微课", backLabel, onBack) {
         WorkPanel {
             Text(lesson.title, style = MaterialTheme.typography.headlineSmall)
@@ -105,18 +104,23 @@ internal fun CourseLessonScreen(
             Text(lesson.objective, style = MaterialTheme.typography.titleMedium, color = Mint)
             Text(lesson.explanation, Modifier.padding(top = 8.dp))
         }
-        WorkPanel {
-            Text("动手比较 · ${attempt.explored.size}/${lesson.interaction.operations.size}", style = MaterialTheme.typography.titleMedium)
-            lesson.interaction.operations.forEach { operation ->
-                Button(
-                    onClick = { onAttempt(attempt.run(lesson, operation.id)) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(if (operation.id == attempt.operation) "当前 · ${operation.label}" else operation.label) }
-            }
-            if (result != null) {
-                Column(Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-                    Text(result.summary, style = MaterialTheme.typography.titleMedium, color = Mint)
-                    Text(result.detail, color = SecondaryText)
+        if (lesson.interaction.isTrace) {
+            GuidedCourseExercise(lesson, attempt, onAttempt)
+        } else {
+            val result = remember(lesson, attempt.operation) { attempt.operation?.let(lesson.interaction::run) }
+            WorkPanel {
+                Text("动手比较 · ${attempt.explored.size}/${lesson.interaction.operations.size}", style = MaterialTheme.typography.titleMedium)
+                lesson.interaction.operations.forEach { operation ->
+                    Button(
+                        onClick = { onAttempt(attempt.run(lesson, operation.id)) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text(if (operation.id == attempt.operation) "当前 · ${operation.label}" else operation.label) }
+                }
+                if (result != null) {
+                    Column(Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+                        Text(result.summary, style = MaterialTheme.typography.titleMedium, color = Mint)
+                        Text(result.detail, color = SecondaryText)
+                    }
                 }
             }
         }
@@ -124,7 +128,10 @@ internal fun CourseLessonScreen(
             Text("理解检查", style = MaterialTheme.typography.titleMedium)
             Text(lesson.check.prompt, Modifier.padding(vertical = 8.dp))
             val ready = attempt.canAnswer(lesson)
-            if (!ready) Text("先运行两种操作，再选择答案。", color = SecondaryText)
+            if (!ready) Text(
+                if (lesson.interaction.isTrace) "完成常规场景和边界场景后再作答。" else "先运行两种操作，再选择答案。",
+                color = SecondaryText,
+            )
             lesson.check.options.forEach { option ->
                 OutlinedButton(
                     onClick = { onAnswer(option.id) },
@@ -139,15 +146,17 @@ internal fun CourseLessonScreen(
                     if (completed) Text(lesson.check.basis, Modifier.padding(top = 4.dp))
                 }
             }
-            if (attempt.explored.isNotEmpty()) {
+            if (attempt.operation != null) {
                 TextButton(
                     onClick = { onAttempt(CourseAttempt(lesson.version)) }, modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text("重做本课") }
             }
         }
         WorkPanel {
-            Text("完整实验", style = MaterialTheme.typography.titleMedium)
-            ExperimentLinks(lesson.topic.experiments, onExperiment)
+            if (lesson.topic.experiments.isNotEmpty()) {
+                Text("完整实验", style = MaterialTheme.typography.titleMedium)
+                ExperimentLinks(lesson.topic.experiments, onExperiment)
+            }
             Text(lesson.source, Modifier.padding(top = 8.dp), color = SecondaryText, style = MaterialTheme.typography.bodySmall)
         }
     }
