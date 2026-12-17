@@ -75,3 +75,14 @@ class HealthTest(unittest.TestCase):
             data = json.load(response)
             self.assertEqual((data["source"], data["model_status"]), ("rules", "unconfigured"))
             self.assertEqual(data["next_question"]["id"], "boundary_single")
+
+    @patch.dict("os.environ", {"MODEL_PROVIDER": "openai", "MODEL_API_KEY": ""})
+    def test_interview_endpoint_returns_preselected_question_without_a_key(self):
+        payload = json.dumps({"stage": "complexity", "local_question": "explain_halving"})
+        with health_connection() as connection:
+            connection.request("POST", "/interview-followup", payload, {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(json.load(response), {
+                "question_id": "explain_halving", "source": "rules", "model_status": "unconfigured",
+            })

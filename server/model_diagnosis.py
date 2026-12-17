@@ -3,7 +3,7 @@
 import json
 import os
 import re
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from http.client import HTTPException
 from threading import BoundedSemaphore
 from urllib.error import HTTPError, URLError
@@ -117,18 +117,20 @@ def _chat_text(response: dict) -> str:
     return fenced[1] if fenced else text
 
 
-def _make_request(provider: str, key: str, model: str, model_input: dict) -> Request:
+def _make_request(
+    provider: str, key: str, model: str, model_input: dict, *,
+    prompt: str, schema_name: str, schema: dict, example: str,
+) -> Request:
     prompt_input = json.dumps(model_input, ensure_ascii=False)
     if provider == "xfyun-maas":
         url = _MAAS_CHAT_URL
-        format_example = '{"candidate_causes":[{"id":"受支持的编号","evidence_refs":["允许的编号"]}]}'
         body = {
             "model": model,
             "stream": False,
             "max_completion_tokens": 700,
             "thinking": {"type": "disabled"},
             "messages": [
-                {"role": "system", "content": f"{_PROMPT} 只返回以下形状的 JSON 对象。{format_example}"},
+                {"role": "system", "content": f"{prompt} 只返回以下形状的 JSON 对象。{example}"},
                 {"role": "user", "content": prompt_input},
             ],
         }
@@ -139,11 +141,11 @@ def _make_request(provider: str, key: str, model: str, model_input: dict) -> Req
             "store": False,
             "max_output_tokens": 400,
             "input": [
-                {"role": "developer", "content": _PROMPT},
+                {"role": "developer", "content": prompt},
                 {"role": "user", "content": prompt_input},
             ],
             "text": {"format": {
-                "type": "json_schema", "name": "candidate_diagnosis", "strict": True, "schema": _SCHEMA,
+                "type": "json_schema", "name": schema_name, "strict": True, "schema": schema,
             }},
         }
     request = Request(
@@ -154,12 +156,8 @@ def _make_request(provider: str, key: str, model: str, model_input: dict) -> Req
     return request
 
 
-def _ranked_ids(text: str, allowed: dict[str, tuple[str, ...]]) -> list[str]:
-    try:
-        data = json.loads(text)
-    except (ValueError, RecursionError):
-        raise _ModelFailure("invalid_response") from None
-    if not isinstance(data, dict) or set(data) != {"candidate_causes"}:
+def _ranked_ids(data: dict, allowed: dict[str, tuple[str, ...]]) -> list[str]:
+    if set(data) != {"candidate_causes"}:
         raise _ModelFailure("invalid_response")
     candidates = data["candidate_causes"]
     if not isinstance(candidates, list) or not 1 <= len(candidates) <= len(allowed):
@@ -181,37 +179,67 @@ def _ranked_ids(text: str, allowed: dict[str, tuple[str, ...]]) -> list[str]:
     return ranking
 
 
-def with_model(report: Diagnosis) -> Diagnosis:
-    if not report.candidate_causes:
-        return replace(report, model_status="insufficient_evidence")
+@dataclass(frozen=True)
+class ModelObject:
+    status: str
+    value: dict | None = None
+    model: str | None = None
+
+
+def request_model_object(
+    model_input: dict, *, prompt: str, schema_name: str, schema: dict, example: str,
+) -> ModelObject:
     provider = os.environ.get("MODEL_PROVIDER", "").strip() or "openai"
     if provider not in {"openai", "xfyun-maas"}:
-        return replace(report, model_status="unsupported_provider")
+        return ModelObject("unsupported_provider")
     maas = provider == "xfyun-maas"
     key_env = "MAAS_API_KEY" if maas else "MODEL_API_KEY"
     model_env = "MAAS_MODEL_NAME" if maas else "MODEL_NAME"
     key = os.environ.get(key_env, "").strip()
     if not key or key == "invalid-placeholder":
-        return replace(report, model_status="unconfigured")
+        return ModelObject("unconfigured")
     if not _ACTIVE_REQUESTS.acquire(blocking=False):
-        return replace(report, model_status="busy")
+        return ModelObject("busy")
     try:
         model = os.environ.get(model_env, "").strip() or (MAAS_DEFAULT_MODEL if maas else DEFAULT_MODEL)
-        candidates = {cause.id: cause for cause in report.candidate_causes}
-        allowed = {cause.id: cause.evidence_refs for cause in candidates.values()}
-        model_input = {
-            "facts": [
-                {"id": fact.id, "kind": fact.kind, "actual": fact.actual, "expected": fact.expected}
-                for fact in report.observed_facts if fact.id in report.evidence_refs
-            ],
-            "allowed_candidates": allowed,
-        }
-        response = _post(_make_request(provider, key, model, model_input))
-        ranking = _ranked_ids(_chat_text(response) if maas else _response_text(response), allowed)
-        prioritized = tuple(candidates[cause] for cause in ranking)
-        remaining = tuple(cause for cause in report.candidate_causes if cause.id not in ranking)
-        return replace(report, candidate_causes=prioritized + remaining, source="model", model_status="used", model=model)
+        request = _make_request(
+            provider, key, model, model_input, prompt=prompt, schema_name=schema_name, schema=schema, example=example,
+        )
+        response = _post(request)
+        text = _chat_text(response) if maas else _response_text(response)
+        try:
+            parsed = json.loads(text)
+        except (ValueError, RecursionError):
+            return ModelObject("invalid_response")
+        return ModelObject("used", parsed, model) if isinstance(parsed, dict) else ModelObject("invalid_response")
     except _ModelFailure as error:
-        return replace(report, model_status=error.status)
+        return ModelObject(error.status)
     finally:
         _ACTIVE_REQUESTS.release()
+
+
+def with_model(report: Diagnosis) -> Diagnosis:
+    if not report.candidate_causes:
+        return replace(report, model_status="insufficient_evidence")
+    candidates = {cause.id: cause for cause in report.candidate_causes}
+    allowed = {cause.id: cause.evidence_refs for cause in candidates.values()}
+    model_input = {
+        "facts": [
+            {"id": fact.id, "kind": fact.kind, "actual": fact.actual, "expected": fact.expected}
+            for fact in report.observed_facts if fact.id in report.evidence_refs
+        ],
+        "allowed_candidates": allowed,
+    }
+    result = request_model_object(
+        model_input, prompt=_PROMPT, schema_name="candidate_diagnosis", schema=_SCHEMA,
+        example='{"candidate_causes":[{"id":"受支持的编号","evidence_refs":["允许的编号"]}]}',
+    )
+    if result.value is None:
+        return replace(report, model_status=result.status)
+    try:
+        ranking = _ranked_ids(result.value, allowed)
+    except _ModelFailure as error:
+        return replace(report, model_status=error.status)
+    prioritized = tuple(candidates[cause] for cause in ranking)
+    remaining = tuple(cause for cause in report.candidate_causes if cause.id not in ranking)
+    return replace(report, candidate_causes=prioritized + remaining, source="model", model_status="used", model=result.model)

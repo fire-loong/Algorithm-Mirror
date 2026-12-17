@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -29,14 +30,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.algorithmmirror.experiment.InterviewDraft
 import com.algorithmmirror.experiment.trainingChallenges
 import com.algorithmmirror.experiment.trainingScore
 
 @Composable
 internal fun TrainingMenu(
     answers: Map<String, String>,
+    interview: InterviewDraft,
     onBack: () -> Unit,
     onPractice: () -> Unit,
+    onInterview: () -> Unit,
     onCodeTest: () -> Unit,
     onClear: () -> Unit,
 ) {
@@ -60,11 +64,22 @@ internal fun TrainingMenu(
             OutlinedButton(onCodeTest, modifier = Modifier.heightIn(min = 48.dp)) { Text("进入代码测试") }
         }
         WorkPanel {
+            Text("模拟面试", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("解释思路、验证边界并复查作答。", color = SecondaryText, modifier = Modifier.padding(vertical = 6.dp))
+            val interviewLabel = when {
+                interview.nextStage == null -> "查看面试记录"
+                interview.stages.isNotEmpty() || interview.boundaryRun != null -> "继续面试"
+                else -> "开始面试"
+            }
+            OutlinedButton(onInterview, modifier = Modifier.heightIn(min = 48.dp)) { Text(interviewLabel) }
+        }
+        WorkPanel {
             Text("本机学习记录", style = MaterialTheme.typography.titleMedium)
             Text(
                 "专项练习已答 ${answers.size}/${trainingChallenges.size} · 正确 ${trainingScore(answers)} 题",
                 modifier = Modifier.padding(top = 6.dp),
             )
+            Text("面试已保存 ${interview.stages.size}/4 条阶段回答", modifier = Modifier.padding(top = 4.dp))
             TextButton(onClick = { confirmClear = true }) { Text("删除学习数据", color = Coral) }
             if (clearMessage) Text("学习数据已删除。", color = Mint)
         }
@@ -73,7 +88,7 @@ internal fun TrainingMenu(
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text("删除本机学习数据？") },
-            text = { Text("将清除专项练习作答、验证记录和二分查找回放进度。") },
+            text = { Text("将清除专项练习、面试回答与测试、验证记录及二分查找回放进度。") },
             confirmButton = {
                 TextButton(onClick = {
                     onClear()
@@ -144,7 +159,7 @@ internal fun LearningPage(
     onBack: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 740.dp).fillMaxWidth()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),

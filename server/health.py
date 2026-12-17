@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 from .diagnosis import assess
+from .interview import recommend_followup
 from .model_diagnosis import with_model
 
 
@@ -21,7 +22,8 @@ class HealthHandler(BaseHTTPRequestHandler):
             self.send_json(HTTPStatus.NOT_FOUND, {"error": "接口不存在"})
 
     def do_POST(self) -> None:
-        if urlsplit(self.path).path != "/diagnosis":
+        path = urlsplit(self.path).path
+        if path not in {"/diagnosis", "/interview-followup"}:
             self.send_json(HTTPStatus.NOT_FOUND, {"error": "接口不存在"})
             return
         lengths = self.headers.get_all("Content-Length", [])
@@ -41,12 +43,14 @@ class HealthHandler(BaseHTTPRequestHandler):
             if len(body) != size:
                 raise ValueError("诊断记录不完整")
             payload = json.loads(body.decode("utf-8"))
-            use_model = payload.pop("use_model", False) if isinstance(payload, dict) else False
-            if type(use_model) is not bool:
-                raise ValueError("use_model 必须为布尔值")
-            report = assess(payload)
-            if use_model:
-                report = with_model(report)
+            if path == "/interview-followup":
+                result = asdict(recommend_followup(payload))
+            else:
+                use_model = payload.pop("use_model", False) if isinstance(payload, dict) else False
+                if type(use_model) is not bool:
+                    raise ValueError("use_model 必须为布尔值")
+                report = assess(payload)
+                result = asdict(with_model(report) if use_model else report)
         except (json.JSONDecodeError, UnicodeError, RecursionError):
             self.send_json(HTTPStatus.BAD_REQUEST, {"error": "诊断请求不是有效 JSON"})
         except ValueError as error:
@@ -54,7 +58,7 @@ class HealthHandler(BaseHTTPRequestHandler):
         except TimeoutError:
             self.send_json(HTTPStatus.REQUEST_TIMEOUT, {"error": "读取诊断请求超时"})
         else:
-            self.send_json(HTTPStatus.OK, asdict(report))
+            self.send_json(HTTPStatus.OK, result)
 
     def log_message(self, format: str, *args) -> None:
         pass

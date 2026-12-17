@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.algorithmmirror.experiment.BinaryExample
 import com.algorithmmirror.experiment.ExampleResult
 import com.algorithmmirror.experiment.ExampleRun
+import com.algorithmmirror.experiment.InterviewDraft
 import com.algorithmmirror.experiment.LearningStore
 import com.algorithmmirror.experiment.LoopCondition
 import com.algorithmmirror.experiment.Prediction
@@ -32,6 +33,7 @@ import com.algorithmmirror.experiment.evaluateExamples
 import com.algorithmmirror.ui.BinaryLab
 import com.algorithmmirror.ui.GraphLab
 import com.algorithmmirror.ui.HomeScreen
+import com.algorithmmirror.ui.InterviewScreen
 import com.algorithmmirror.ui.LinkedLab
 import com.algorithmmirror.ui.MirrorTheme
 import com.algorithmmirror.ui.TrainingMenu
@@ -55,7 +57,7 @@ private enum class Entry(val label: String) {
 }
 
 private enum class CourseLab { LINKED, GRAPH }
-private enum class TrainingPage { MENU, PRACTICE }
+private enum class TrainingPage { MENU, PRACTICE, INTERVIEW }
 
 private val ReplaySaver = listSaver<Replay, Int>(
     save = { replay ->
@@ -94,6 +96,7 @@ private fun MirrorApp() {
     val application = LocalContext.current.applicationContext
     val learning = remember(application) { LearningStore(application) }
     var trainingAnswers by remember { mutableStateOf(learning.trainingAnswers()) }
+    var interview by remember { mutableStateOf(learning.interview()) }
     var trainingPage by rememberSaveable { mutableStateOf<TrainingPage?>(null) }
     var route by rememberSaveable { mutableStateOf<Entry?>(null) }
     var lastEntry by rememberSaveable { mutableStateOf(Entry.COURSE) }
@@ -113,7 +116,9 @@ private fun MirrorApp() {
             courseLab != null -> courseLab = null
             verifying -> verifying = false
             route != null -> route = null
-            trainingPage == TrainingPage.PRACTICE -> trainingPage = TrainingPage.MENU
+            trainingPage == TrainingPage.PRACTICE || trainingPage == TrainingPage.INTERVIEW -> {
+                trainingPage = TrainingPage.MENU
+            }
             else -> trainingPage = null
         }
     }
@@ -127,8 +132,10 @@ private fun MirrorApp() {
             } else if (entry == null && trainingPage == TrainingPage.MENU) {
                 TrainingMenu(
                     answers = trainingAnswers,
+                    interview = interview,
                     onBack = { trainingPage = null },
                     onPractice = { trainingPage = TrainingPage.PRACTICE },
+                    onInterview = { trainingPage = TrainingPage.INTERVIEW },
                     onCodeTest = {
                         lastEntry = Entry.TRAINING
                         route = lastEntry
@@ -141,6 +148,7 @@ private fun MirrorApp() {
                     onClear = {
                         learning.clear()
                         trainingAnswers = emptyMap()
+                        interview = InterviewDraft()
                         lastEntry = Entry.COURSE
                         example = BinaryExample.TYPICAL
                         condition = LoopCondition.INCLUSIVE
@@ -155,6 +163,15 @@ private fun MirrorApp() {
                     onAnswer = { id, choice ->
                         trainingAnswers = trainingAnswers + (id to choice)
                         learning.saveTraining(trainingAnswers)
+                    },
+                    onBack = { trainingPage = TrainingPage.MENU },
+                )
+            } else if (entry == null && trainingPage == TrainingPage.INTERVIEW) {
+                InterviewScreen(
+                    draft = interview,
+                    onDraft = {
+                        interview = it
+                        learning.saveInterview(it)
                     },
                     onBack = { trainingPage = TrainingPage.MENU },
                 )

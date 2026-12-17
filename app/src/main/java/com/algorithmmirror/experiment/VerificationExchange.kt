@@ -54,7 +54,26 @@ internal fun verificationRequest(
     .put("use_model", true)
 
 internal fun requestDiagnosis(payload: JSONObject): ModelDiagnosis {
-    val connection = URL("http://127.0.0.1:8000/diagnosis").openConnection() as HttpURLConnection
+    val result = postLocalJson("/diagnosis", payload)
+    return ModelDiagnosis(
+        status = result.getString("model_status"),
+        facts = result.getJSONArray("observed_facts").objects {
+            DiagnosisEvidence(it.getString("id"), it.getString("text"))
+        },
+        causes = result.getJSONArray("candidate_causes").objects { item ->
+            val refs = item.getJSONArray("evidence_refs")
+            DiagnosisCause(
+                item.getString("label"),
+                item.getString("verification"),
+                List(refs.length()) { refs.getString(it) },
+            )
+        },
+        nextQuestionId = result.optJSONObject("next_question")?.getString("id"),
+    )
+}
+
+internal fun postLocalJson(path: String, payload: JSONObject): JSONObject {
+    val connection = URL("http://127.0.0.1:8000$path").openConnection() as HttpURLConnection
     try {
         connection.instanceFollowRedirects = false
         connection.connectTimeout = 2_500
@@ -79,22 +98,7 @@ internal fun requestDiagnosis(payload: JSONObject): ModelDiagnosis {
             }
             output.toString(Charsets.UTF_8.name())
         }
-        val result = JSONObject(text)
-        return ModelDiagnosis(
-            status = result.getString("model_status"),
-            facts = result.getJSONArray("observed_facts").objects {
-                DiagnosisEvidence(it.getString("id"), it.getString("text"))
-            },
-            causes = result.getJSONArray("candidate_causes").objects { item ->
-                val refs = item.getJSONArray("evidence_refs")
-                DiagnosisCause(
-                    item.getString("label"),
-                    item.getString("verification"),
-                    List(refs.length()) { refs.getString(it) },
-                )
-            },
-            nextQuestionId = result.optJSONObject("next_question")?.getString("id"),
-        )
+        return JSONObject(text)
     } finally {
         connection.disconnect()
     }
