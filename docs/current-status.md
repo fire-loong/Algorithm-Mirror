@@ -1,12 +1,17 @@
 # 当前项目状态
 
-本文件是后续协作的状态入口。本阶段开发从 `ecb825e` 开始；当前审核时 `main` 与本地 `origin/main` 指向 `385a607`（2026-12-19）。工作区还保留旧提示词清理产生的删除、`docs/submission.md` 修改和未跟踪的 `AGENTS.md`；不要重置或覆盖这些改动。源码、验证指南和当前构建产物优先于历史计划。
+本文件是后续协作的状态入口。本阶段开发从 `ecb825e` 开始，云端迁移前基线为 `385a607`；`main` 已推送到两个远程仓库。源码、验证指南和当前构建产物优先于历史计划。
 
-## 最新交接 · 云端模型迁移准备
+## 最新交接 · 云端模型迁移（网关与云端 OCR 已落地）
 
-用户已决定所有机器学习模型推理统一使用云端服务，并暂缓真实学生试用。接续工作按[云端模型接入与迁移任务书](cloud-model-integration.md)推进：先完成服务端 MaaS 接入、云端 OCR / 视觉与必要的个性化解释，再移除 APK 内的 Tesseract 和 `traineddata`。学生试用人数目前为 0；此阶段不招募学生，也不把开发者验证写成学习效果证据。
+用户已决定所有机器学习模型推理统一使用云端服务，并暂缓真实学生试用。本轮完成两部分：
 
-当前代码还没有完成迁移：现有 Android OCR 在设备本地运行；Debug AI 诊断通过电脑上的本地开发服务，按服务端环境配置选择云端 Provider；课程个性化推荐仍是本地确定性规则。Trial 当前没有 INTERNET 权限。不能把这些现状误写为“所有模型已云端运行”。算法轨迹、判分和课程规则继续本地执行不属于模型推理。
+- 服务端新增 `server/model_gateway.py`，提供 `/ai/ocr`、`/ai/explain`、`/ai/embedding`、`/ai/rerank`、`/ai/image`。MaaS Bearer 与星火图像 WebSocket 的三件套分属两套认证；配置优先读本地未跟踪的 `model.json`，可被环境变量覆盖。网关限制请求体、模型白名单、并发与 QPS，错误不返回 Provider 原文或密钥，正文不写日志。
+- Android 移除 Tesseract4Android、`chi_sim` / `eng` 模型、许可证资产与本地识别入口；题面改为裁剪后逐次确认上传云端 OCR，失败、拒绝或断网时手动录入。Debug 与 Trial 都声明 INTERNET，Trial 不配置明文流量。
+
+本轮实测：JDK 21、本地 SDK 35，Debug / Trial 各 90 项 JVM 测试通过，Lint 各 0 错误、1 条已有 Kotlin 版本提示。`tools/verify_mobile.py` 通过，确认包内无 `libtesseract.so`、`traineddata` 或 `/ocr/` 资源；Debug SHA-256 `3ce8988d6f1de7368dd2420fdd34708e7e510887e53070474267e3cff03a5836`（42,697,933 字节），Trial `5edd762ea855ddb8f0e5e16192cdc9063ddc9d3d4205e0fb57c981c7063b9db7`（7,242,338 字节，移除模型后显著缩小）。Python 全量 60 项、11 项跳过。
+
+尚未验证：Mock Server 端到端、真实 MaaS 中文题面基准、真实相机 / 系统选图全流程、断网与限流下的设备回归、图像 WebSocket（仍为 401 签名不匹配）。不能把这些写成已通过。学生试用人数保持 0。
 
 ## 本轮独立复核
 

@@ -6,9 +6,9 @@
 
 [移动端评审与三分钟演示](docs/mobile-acceptance.md)汇总 16 课、推荐、迁移前的离线识别基线、设备数据及验收缺口。[匿名试用单](docs/student-trial.md)作为未来可能使用的协议保留；用户当前暂缓真实学生试用，尚无试用结果。
 
-六阶段续开发已落地：课程目录、复习与快捷方式、八门新增算法微课、可选通知与桌面小组件、文本与链接分享导入。在最小堆样板基础上新增并查集、Kruskal、lower_bound 和拓扑排序，目录共有 16 门离线微课。现支持本机拍照、图片及 PDF 单页识别，校对后可选择对应课程。
+六阶段续开发已落地：课程目录、复习与快捷方式、八门新增算法微课、可选通知与桌面小组件、文本与链接分享导入。在最小堆样板基础上新增并查集、Kruskal、lower_bound 和拓扑排序，目录共有 16 门离线微课。现支持本机拍照、图片及 PDF 单页采集，裁剪图经用户逐次确认后上传云端 OCR，校对后可选择对应课程。
 
-当前功能、验证证据、限制及下一步见[当前项目状态](docs/current-status.md)。下一阶段按[云端模型接入与迁移任务书](docs/cloud-model-integration.md)推进：模型统一通过云端服务运行，真实学生试用暂缓。后续协作先读该文件，再按任务读取对应指南；无需默认通读完整开发历史。
+当前功能、验证证据、限制及下一步见[当前项目状态](docs/current-status.md)。云端网关与 Android 云端 OCR 已接入，设备内模型已移除；剩余迁移项与真机验收按[云端模型接入与迁移任务书](docs/cloud-model-integration.md)推进，真实学生试用暂缓。后续协作先读该文件，再按任务读取对应指南；无需默认通读完整开发历史。
 
 后续移动端优先的算法课程、个性化学习与 OCR 阶段安排见[移动端个性化算法学习路线图](docs/mobile-first-learning-roadmap.md)。
 
@@ -20,9 +20,9 @@
 - 二分查找、链表反转、BFS 与 Dijkstra、栈、队列、排序、DFS、树和最小堆的交互实验。
 - 在「连通性与最小生成树」点选节点对、跟踪路径压缩，再逐边判断 Kruskal 是否成环。[两分钟演示](docs/courses.md#两分钟演示)
 - 用户开启后才运行的复习通知、Android 快捷方式及待学桌面组件。
-- 从其他应用接收纯文本或链接；当前版本也支持本机 OCR 预览、编辑与确认。OCR 云端迁移尚未完成，当前 APK 仍包含 Tesseract 和识别模型。
+- 从其他应用接收纯文本或链接；本机完成图片 / 相机 / PDF 采集与裁剪，经用户逐次确认后上传云端 OCR，识别文字可编辑、确认或取消，失败时手动录入。
 - 竞赛训练、C++ 反例搜索、基于执行证据的理解诊断与模拟面试。
-- 当前 Debug 版可连接电脑上的本地开发服务；当前 Trial 版不声明网络权限并可离线使用。云端模型迁移后，AI / OCR 功能需联网访问项目网关，核心课程与确定性算法功能仍应离线可用。
+- Debug 与 Trial 都只通过网络访问项目网关，APK 不包含 Tesseract、`traineddata` 或其他本地模型；核心课程、算法轨迹与手动录入仍可离线使用。云端模型迁移后的真机验收尚未完成。
 
 ## 文档入口
 
@@ -46,7 +46,7 @@ if (Test-Path .local/sdk/platforms/android-35/android.jar) {
 .\gradlew.bat --offline --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleTrial :app:testTrialUnitTest :app:lintTrial
 ```
 
-构建后执行 `python -X utf8 tools/verify_mobile.py`，使用 Android Build Tools 34.0.0 检查两个 APK 的签名、版本、权限、完整性、课程和当前打包的本机 OCR 资源，并读取刚生成的单测与 Lint 报告。云端迁移移除本机模型后，应相应更新脚本基线和验收方式。
+构建后执行 `python -X utf8 tools/verify_mobile.py`，使用 Android Build Tools 34.0.0 检查两个 APK 的签名、版本、权限、完整性、16 门课程资产，并确认包内不存在 Tesseract、`traineddata` 或 `/ocr/` 资源，同时读取刚生成的单测与 Lint 报告。Trial 与 Debug 都声明 INTERNET；Trial 不配置明文流量，只能访问 HTTPS 网关。
 
 Debug APK 输出至 `app/build/outputs/apk/debug/app-debug.apk`，Trial APK 输出至 `app/build/outputs/apk/trial/app-trial.apk`。测试和 Lint 报告在 `app/build/reports/`。
 

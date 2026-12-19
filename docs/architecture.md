@@ -10,22 +10,21 @@ flowchart LR
   Presets[内置示例与审核题库] --> State
   State --> UI[图形、代码、测试及反馈]
   State <--> Local[本机学习记录]
-  State -->|仅 Debug 主动请求| Loopback[电脑回环诊断服务]
-  Loopback -->|按服务端配置| Model[云端对话模型]
-  State --> LocalOCR[当前版本：设备内 Tesseract OCR]
-  Loopback --> UI
+  State -->|逐次确认的题面 / 图片| Gateway[项目云端网关]
+  Gateway -->|服务端凭据| Model[云端对话 / OCR / 视觉]
+  Gateway -->|结构化结果| UI
   Cpp[Windows 预置 C++ 命令行] --> Result[实际输出、反例与重放标识]
 ```
 
-客户端缓存二分查找进度、微课进度、复习日期与自评、专项作答和面试文字。轨迹和测试证据来自内置样例。共享数据样例为 `shared/binary-verification-tasks.json`、`shared/interview-questions.json`、`shared/course-lessons.json` 与 `[5]`、目标 `5` 的边界用例。匿名试用包不声明网络权限，独立保存学习记录。研发版与匿名试用版的安装及实测配置见[工程验收](engineering-acceptance.md)。
+客户端缓存二分查找进度、微课进度、复习日期与自评、专项作答和面试文字。轨迹和测试证据来自内置样例。共享数据样例为 `shared/binary-verification-tasks.json`、`shared/interview-questions.json`、`shared/course-lessons.json` 与 `[5]`、目标 `5` 的边界用例。匿名试用包与研发版都只保存本机学习记录，安装及实测配置见[工程验收](engineering-acceptance.md)。
 
-上图描述当前实现：Debug 的既有诊断由 Android 主动请求开发电脑上的回环服务，该服务可按环境配置请求云端对话模型；课程推荐仍为设备端确定性规则。当前 OCR 仍在 Android 设备本地通过 Tesseract 执行。Android 尚未通过正式 HTTPS 项目网关调用云端 OCR / 视觉、Embedding 或 Rerank。云端迁移目标见下图及[迁移任务书](cloud-model-integration.md)。
+上图描述当前实现：Debug 的既有诊断与题面识别由 Android 主动请求项目网关（开发机为回环服务），网关按服务端配置请求云端模型；课程推荐仍为设备端确定性规则。Android 不持有 Provider 凭据，也不在设备上运行 OCR、视觉或语言模型。网关接口、限流与认证隔离见[迁移任务书](cloud-model-integration.md)。
 
 复习组件和通知从当前安装包的本机复习日期计算到期数量。作答、清除记录和恢复应用会刷新组件。存在复习计划且用户启用提醒或放置组件时，平台 `JobScheduler` 保留一个每小时检查任务，允许系统延期和跨重启恢复。通知设置与最近发送日保存在本机；系统权限和暂停状态在投递前重新检查。[Android JobScheduler](https://developer.android.com/reference/android/app/job/JobInfo.Builder)
 
 分享接收 Activity 从 `ACTION_SEND` 只提取纯文字或 HTTP 链接的字面内容，再交给非导出的题面页。应用不读取分享中的文件 URI，也不打开链接。确认后的题面存入本机学习记录，Debug 和 Trial 各保留一份。未确认的编辑保留在当前页面内存中。[导入操作与清除](courses.md#分享导入与本机题面)
 
-本机题面页另设主动导入入口。系统相机仅获私有缓存中的临时文件 URI，文件选择器仅读用户选择的内容。PDF 由 PdfRenderer 单页渲染，当前版本裁剪后在本地执行 Tesseract。原图与草稿只用于校对，不写入课程或复习数据。确认后仅保存文字。课程匹配经用户点按后只返回课程类型给首页，课程使用固定的、可验证的样例。此流程是迁移前现状；迁移后用户确认的裁剪图经 HTTPS 项目网关交给云端 OCR / 视觉服务，Android 不再运行 OCR 模型。
+本机题面页另设主动导入入口。系统相机仅获私有缓存中的临时文件 URI，文件选择器仅读用户选择的内容。PDF 由 PdfRenderer 单页渲染，用户裁剪并逐次确认后，裁剪图经 HTTPS 项目网关交给云端 OCR，Android 不再运行识别模型。原图与草稿只用于校对，不写入课程或复习数据。确认后仅保存文字。课程匹配经用户点按后只返回课程类型给首页，课程使用固定的、可验证的样例。断网、拒绝上传或云端失败时保留手动录入。
 
 ## 云端模型网关（已实现，Android 迁移进行中）
 

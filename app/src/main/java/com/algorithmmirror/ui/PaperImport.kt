@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import com.algorithmmirror.PaperSession
-import com.algorithmmirror.PrintMode
 import com.algorithmmirror.experiment.PaperCrop
 import com.algorithmmirror.experiment.problemTextError
 import kotlin.math.roundToInt
@@ -41,7 +40,7 @@ internal fun PaperImport(paper: PaperSession, original: String?, save: (String) 
     BackHandler(active) { paper.discard() }
     if (!active) {
         Text("导入印刷题面", style = StudyStyle.heading)
-        Text("本机识别简体中文和英文，仅保存确认的文字。相机由系统应用提供。", color = SecondaryText)
+        Text("裁剪图经云端识别，仅保存确认的文字。上传前会再次确认，拒绝时可手动录入。", color = SecondaryText)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = {
                 runCatching { picker.launch(arrayOf("image/*", "application/pdf")) }
@@ -81,19 +80,13 @@ internal fun PaperImport(paper: PaperSession, original: String?, save: (String) 
             Text("裁剪 · 保留宽度 ${crop.left}%–${crop.right}%，高度 ${crop.top}%–${crop.bottom}%")
             CropRange("左右裁剪", crop.left, crop.right) { a,b -> paper.crop = crop.copy(left = a, right = b) }
             CropRange("上下裁剪", crop.top, crop.bottom) { a,b -> paper.crop = crop.copy(top = a, bottom = b) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                PrintMode.entries.forEach { mode ->
-                    FilterChip(selected = paper.mode == mode, onClick = { paper.mode = mode },
-                        label = { Text(mode.label) }, modifier = Modifier.heightIn(min = StudyStyle.touch))
-                }
-            }
-            Button(onClick = { paper.recognize(app) }) { Text("离线识别选区") }
+            Button(onClick = paper::requestRecognize) { Text("云端识别选区") }
             TextButton(onClick = { paper.edit("") }) { Text("对照原图手动录入") }
         }
     }
     if (paper.busy) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
-        Text("正在本机处理，首次识别需要加载模型。")
+        Text("正在上传裁剪图到云端识别…")
     }
     paper.notice?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Amber) }
     if (text != null) {
@@ -106,11 +99,20 @@ internal fun PaperImport(paper: PaperSession, original: String?, save: (String) 
         Button(enabled = problemTextError(text) == null, onClick = {
             if (original != null && original != text) replacing = true else commit()
         }) { Text("确认并仅保存文字") }
-        if (page != null) TextButton(onClick = paper::recrop) { Text("放弃编辑，调整裁剪或模式") }
+        if (page != null) TextButton(onClick = paper::recrop) { Text("放弃编辑，调整裁剪") }
         if (replacing) AlertDialog(onDismissRequest = { replacing = false },
             title = { Text("替换已有题面？") }, text = { Text("原有文字将被替换，图片不保存。") },
             confirmButton = { TextButton(onClick = { replacing = false; commit() }) { Text("替换") } },
             dismissButton = { TextButton(onClick = { replacing = false }) { Text("返回核对") } })
+    }
+    if (paper.confirmUpload) {
+        AlertDialog(
+            onDismissRequest = paper::cancelUpload,
+            title = { Text("上传裁剪图到云端识别？") },
+            text = { Text("将把当前裁剪图发送到算法镜云端网关，仅用于文字识别。服务端不保存原图与识别全文；拒绝后可手动录入。") },
+            confirmButton = { TextButton(onClick = { paper.recognize() }) { Text("同意并识别") } },
+            dismissButton = { TextButton(onClick = paper::cancelUpload) { Text("取消") } },
+        )
     }
     if (active) TextButton(onClick = paper::discard) { Text("取消并丢弃预览") }
 }

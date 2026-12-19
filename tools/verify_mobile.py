@@ -36,10 +36,9 @@ def inspect(variant):
     assert ("android:networkSecurityConfig" in manifest) == debug
     assert ("android:debuggable" in manifest) == debug
     requested = set(re.findall(r"uses-permission: name='([^']+)'", permissions))
-    expected = {"android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.POST_NOTIFICATIONS",
+    expected = {"android.permission.INTERNET", "android.permission.RECEIVE_BOOT_COMPLETED",
+                "android.permission.POST_NOTIFICATIONS",
                 f"{package}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
-    if debug:
-        expected.add("android.permission.INTERNET")
     assert requested == expected, requested
     with ZipFile(apk) as archive:
         assert archive.testzip() is None
@@ -52,10 +51,11 @@ def inspect(variant):
         for file in (ROOT / "app/src/main/assets").rglob("*"):
             if file.is_file():
                 assert file.read_bytes() == archive.read(file.relative_to(ROOT / "app/src/main").as_posix())
-        for abi in ["arm64-v8a", "armeabi-v7a", "x86_64", "x86"]:
-            assert f"lib/{abi}/libtesseract.so" in archive.namelist()
+        names = archive.namelist()
+        assert not any("tesseract" in name.lower() or "traineddata" in name.lower()
+                       or "/ocr/" in name.lower() for name in names), names
         if not debug:
-            assert not any("version-control-info" in name for name in archive.namelist())
+            assert not any("version-control-info" in name for name in names)
     suites = [ET.parse(f).getroot() for f in (BUILD / f"test-results/test{variant.title()}UnitTest").glob("TEST-*.xml")]
     assert suites and all(all(s.get(k) == "0" for k in ("skipped", "errors", "failures")) for s in suites)
     lint = (BUILD / f"reports/lint-results-{variant}.txt").read_text(encoding="utf8")
@@ -67,12 +67,5 @@ def inspect(variant):
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run without -O to enable assertions")
-    artifacts = {
-        "libs/tesseract4android-4.9.0.aar": "bce5d6413a1a5ae3d7240033fbbc851ba3217d0a08d9769400e17a077f42cb2a",
-        "src/main/assets/ocr/chi_sim.traineddata": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730",
-        "src/main/assets/ocr/eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
-    }
-    for relative, expected in artifacts.items():
-        assert sha((ROOT / "app" / relative).read_bytes()) == expected, relative
     for name in ("debug", "trial"):
         inspect(name)

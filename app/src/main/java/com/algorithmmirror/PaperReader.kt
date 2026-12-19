@@ -7,11 +7,15 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.util.Base64
 import androidx.compose.runtime.*
 import androidx.core.content.FileProvider
+import com.algorithmmirror.cloud.CloudException
+import com.algorithmmirror.cloud.CloudGateway
+import com.algorithmmirror.cloud.cloudNotice
 import com.algorithmmirror.experiment.PaperCrop
 import com.algorithmmirror.experiment.ProblemTextLimit
-import com.googlecode.tesseract.android.TessBaseAPI
+import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.*
 import kotlin.math.roundToInt
@@ -48,36 +52,28 @@ internal fun readPaper(context: Context, uri: Uri, index: Int): PaperPage {
     return PaperPage(checkNotNull(image))
 }
 
-internal enum class PrintMode(val label: String, val language: String) {
-    MIXED("中英混合", "chi_sim+eng"), CHINESE("中文题面", "chi_sim"), CODE("英文代码", "eng"),
-}
+/** 只上传用户裁剪后的压缩图；设备上不再运行任何 OCR 模型。 */
+internal object CloudReader {
+    private const val MAX_IMAGE_BYTES = 3_000_000
+    private const val MAX_SIDE = 2_000
 
-internal object LocalReader {
-    // Only model data is copied to private storage. Recognition runs off the main thread.
     @Synchronized
-    fun recognize(context: Context, bitmap: Bitmap, crop: PaperCrop, mode: PrintMode = PrintMode.MIXED): String {
-        val root = File(context.noBackupFilesDir, "ocr-fast-4.1")
-        val data = File(root, "tessdata").apply { mkdirs() }
-        for (lang in listOf("chi_sim", "eng")) {
-            val file = File(data, "$lang.traineddata")
-            if (!file.exists()) {
-                val tmp = File(data, "$lang.partial")
-                context.assets.open("ocr/${file.name}").use { input ->
-                    tmp.outputStream().use { input.copyTo(it) }
-                }
-                check(tmp.renameTo(file))
-            }
-        }
+    fun recognize(bitmap: Bitmap, crop: PaperCrop): String {
         val (l, t, r, b) = crop.bounds(bitmap.width, bitmap.height)
-        val api = TessBaseAPI()
-        return try {
-            check(api.init(root.absolutePath, mode.language, TessBaseAPI.OEM_LSTM_ONLY))
-            api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK)
-            api.setImage(Bitmap.createBitmap(bitmap, l, t, r-l, b-t))
-            api.getUTF8Text().orEmpty()
-        } finally {
-            api.recycle()
-        }
+        val cropped = Bitmap.createBitmap(bitmap, l, t, r - l, b - t)
+        val longest = maxOf(cropped.width, cropped.height)
+        val prepared = if (longest > MAX_SIDE) {
+            val scale = MAX_SIDE.toFloat() / longest
+            Bitmap.createScaledBitmap(
+                cropped, (cropped.width * scale).roundToInt().coerceAtLeast(1),
+                (cropped.height * scale).roundToInt().coerceAtLeast(1), true,
+            )
+        } else cropped
+        val stream = ByteArrayOutputStream()
+        check(prepared.compress(Bitmap.CompressFormat.JPEG, 85, stream))
+        val bytes = stream.toByteArray()
+        if (bytes.size > MAX_IMAGE_BYTES) throw CloudException("image_too_large")
+        return CloudGateway.ocr(Base64.encodeToString(bytes, Base64.NO_WRAP)).text
     }
 }
 
@@ -88,8 +84,9 @@ internal class PaperSession {
     private var camera: File? = null
     var page by mutableStateOf<PaperPage?>(null)
         private set
-    var mode by mutableStateOf(PrintMode.MIXED)
     var crop by mutableStateOf(PaperCrop())
+    var confirmUpload by mutableStateOf(false)
+        private set
     var busy by mutableStateOf(false)
         private set
     var notice by mutableStateOf<String?>(null)
@@ -124,8 +121,6 @@ internal class PaperSession {
                 throw cancel
             } catch (_: Exception) {
                 notice = message
-            } catch (_: LinkageError) {
-                notice = "本设备无法加载识别库，可改用手动录入。"
             } finally {
                 if (isActive) busy = false
             }
@@ -165,17 +160,33 @@ internal class PaperSession {
         }
     }
 
-    fun recognize(context: Context) {
+    /** 识别前先请求用户确认：图片只在同意后经 HTTPS 网关上传。 */
+    fun requestRecognize() {
+        if (page == null || busy) return
+        notice = null
+        confirmUpload = true
+    }
+
+    fun cancelUpload() {
+        confirmUpload = false
+    }
+
+    fun recognize() {
+        confirmUpload = false
         val p = page ?: return
         val area = crop
-        val language = mode
-        execute("识别失败。可调整裁剪或手动录入。") {
-            val result = withContext(Dispatchers.Default) { LocalReader.recognize(context, p.bitmap, area, language) }
+        execute("云端识别失败。可调整裁剪或手动录入。") {
+            val result = try {
+                withContext(Dispatchers.IO) { CloudReader.recognize(p.bitmap, area) }
+            } catch (error: CloudException) {
+                notice = cloudNotice(error.code)
+                return@execute
+            }
             text = result.take(ProblemTextLimit)
             notice = when {
                 result.isBlank() -> "未读到文字，可重新裁剪或手动录入。"
                 result.length > ProblemTextLimit -> "超过 $ProblemTextLimit 字，仅预览前段，请缩小选区重试。"
-                else -> "请逐项核对中文、数字、比较符、上下标和代码缩进。误读时可更换模式或手动修正。"
+                else -> "请逐项核对中文、数字、比较符、上下标和代码缩进。误读时可调整裁剪或手动修正。"
             }
         }
     }
@@ -198,6 +209,7 @@ internal class PaperSession {
         text = null
         notice = null
         busy = false
+        confirmUpload = false
         crop = PaperCrop()
     }
 

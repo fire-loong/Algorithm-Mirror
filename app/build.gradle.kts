@@ -4,18 +4,20 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.10"
 }
 
+val cloudBaseUrl = (project.findProperty("cloudBaseUrl") as String?) ?: "http://127.0.0.1:8000"
+
 android {
     namespace = "com.algorithmmirror"
     compileSdk = 35
 
     defaultConfig {
         applicationId = "com.algorithmmirror"
-        testInstrumentationRunner = "com.algorithmmirror.PaperInstrumentation"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("boolean", "LOCAL_TRIAL", "false")
+        buildConfigField("String", "CLOUD_BASE_URL", "\"$cloudBaseUrl\"")
     }
 
     buildTypes {
@@ -49,7 +51,6 @@ kotlin {
 }
 
 dependencies {
-    implementation(files("libs/tesseract4android-4.9.0.aar"))
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))
     constraints {
         implementation("androidx.core:core-ktx:1.15.0") {
