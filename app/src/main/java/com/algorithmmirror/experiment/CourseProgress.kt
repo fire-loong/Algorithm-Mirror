@@ -11,6 +11,7 @@ internal data class CourseAttempt(
     val variant: Int? = null,
     val firstNode: Int = 3,
     val secondNode: Int = 4,
+    val taps: List<Int> = emptyList(),
 ) {
     fun canAnswer(lesson: CourseLesson): Boolean = lesson.interaction.requiredOperations.all { it.id in explored }
 
@@ -28,7 +29,7 @@ internal data class CourseAttempt(
 
     fun selectScenario(lesson: CourseLesson, choice: String): CourseAttempt {
         require(lesson.interaction.isTrace && lesson.interaction.operations.any { it.id == choice })
-        return copy(operation = choice, traceStep = 0, prediction = null)
+        return copy(operation = choice, traceStep = 0, prediction = null, taps = emptyList())
     }
 
     fun moveThrough(lesson: CourseLesson, choice: String, step: Int, lastStep: Int): CourseAttempt {
@@ -73,7 +74,13 @@ internal data class CourseAttempt(
             answer = answer?.takeIf { canAnswer(lesson) && lesson.check.options.any { option -> option.id == it } },
             traceStep = if (lesson.interaction.isTrace && selected != null) traceStep.coerceAtLeast(0) else 0,
         )
-        if (!lesson.interaction.connectivity) return restored
+        if (lesson.interaction == CourseInteraction.TOPOLOGICAL) {
+            val graph = dependencyCases[selected]
+            val validTaps = if (graph != null && taps.size <= graph.n + graph.edges.size &&
+                runCatching { graph.replay(taps) }.isSuccess) taps else emptyList()
+            return restored.copy(taps = validTaps, traceStep = validTaps.size)
+        }
+        if (!lesson.interaction.connectivity) return restored.copy(taps = emptyList())
         val frames = restored.links(lesson).frames
         val step = restored.traceStep.coerceIn(frames.indices)
         return restored.copy(traceStep = step, prediction = prediction?.takeIf {

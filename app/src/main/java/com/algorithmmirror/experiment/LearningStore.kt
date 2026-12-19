@@ -50,6 +50,9 @@ internal class LearningStore(context: Context) {
                 record.opt("variant") as? Int,
                 record.optInt("first_node", 3),
                 record.optInt("second_node", 4),
+                record.optJSONArray("taps")?.let { items ->
+                    if (items.length() > 32) emptyList() else List(items.length()) { items.optInt(it, Int.MAX_VALUE) }
+                }.orEmpty(),
             ).checked(lesson)
         }.toMap()
         return CourseProgress((saved.opt("last") as? String)?.takeIf { it in attempts }, attempts)
@@ -72,6 +75,7 @@ internal class LearningStore(context: Context) {
                 .put("variant", attempt.variant)
                 .put("first_node", attempt.firstNode.takeUnless { it == 3 })
                 .put("second_node", attempt.secondNode.takeUnless { it == 4 })
+                .put("taps", attempt.taps.takeIf { it.isNotEmpty() }?.let { JSONArray(it) })
                 .put("trace_step", attempt.traceStep))
         }
         return JSONObject().put("last", progress.lastLessonId).put("attempts", records).toString()

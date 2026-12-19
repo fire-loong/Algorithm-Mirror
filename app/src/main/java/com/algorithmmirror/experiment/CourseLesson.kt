@@ -65,6 +65,9 @@ internal enum class CourseInteraction(
         TrainingChoice("solo", "单节点"),
     ), optionalOperation = "solo"),
     KRUSKAL(listOf(TrainingChoice("tree", "连通图"), TrainingChoice("forest", "变式 · 断开图"))),
+    LOWER_BOUND(listOf(TrainingChoice("repeat", "重复值"), TrainingChoice("missing", "变式 · 无答案"),
+        TrainingChoice("empty", "空数组"), TrainingChoice("first", "首位极小值"), TrainingChoice("last", "末位极大值"))),
+    TOPOLOGICAL(listOf(TrainingChoice("dag", "有向无环图"), TrainingChoice("cycle", "变式 · 有环图"))),
     MIN_HEAP(listOf(
         TrainingChoice("insert", "插入"), TrainingChoice("extract", "取出最小值"),
         TrainingChoice("single", "单元素"), TrainingChoice("empty", "空堆"),
@@ -74,15 +77,25 @@ internal enum class CourseInteraction(
         TrainingChoice("empty", "空树"), TrainingChoice("single", "单节点"),
     ), optionalOperation = "single");
 
+    val guidedChoice get() = this == LOWER_BOUND || this == TOPOLOGICAL
+    val skill get() = when (this) {
+        LOWER_BOUND -> "半开区间 · 重复值"
+        TOPOLOGICAL -> "入度 · 环判断"
+        BINARY_BOUNDARY -> "闭区间边界"
+        GRAPH_OBJECTIVE -> "路径目标"
+        else -> null
+    }
     val connectivity get() = this == UNION_FIND || this == KRUSKAL
     val isTrace: Boolean get() = referenceOperation == null
     val requiredOperations: List<TrainingChoice> get() = operations.filterNot {
-        it.id == optionalOperation || (this == MIN_HEAP && it.id in setOf("empty", "single"))
+        (this == LOWER_BOUND && it.id !in setOf("repeat", "missing")) || it.id == optionalOperation || (this == MIN_HEAP && it.id in setOf("empty", "single"))
     }
 
     fun correctAnswer(): String = when (this) {
         UNION_FIND -> unionTrace("order").frames.last().forest.parent[0].toString()
         KRUSKAL -> spanningLesson("tree").frames.last().total.toString()
+        LOWER_BOUND -> boundCases.getValue("repeat").answer.toString()
+        TOPOLOGICAL -> dependencyCases.getValue("cycle").replay(listOf(0, -1)).cyclic.toString()
         MIN_HEAP -> heapTrace(heapSample).last().values.first().toString()
         BRACKET_STACK -> bracketTrace(bracketExample)[2].stack.last().toString()
         FIFO_QUEUE -> fifoTrace(fifoBfsExample).first { it.action == FifoAction.ENQUEUE && it.value == "D" }

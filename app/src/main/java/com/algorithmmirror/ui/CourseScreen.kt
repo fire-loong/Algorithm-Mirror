@@ -46,6 +46,8 @@ internal fun CourseCatalog(
         val finished = lessons.count { progress.attempt(it).completed(it) }
         Text("已完成 $finished / ${lessons.size} 门微课", style = StudyStyle.heading)
         LinearProgressIndicator(progress = { finished.toFloat() / lessons.size }, modifier = Modifier.fillMaxWidth())
+        Text("建议顺序 · 二分边界 → lower_bound，FIFO 队列 → 拓扑排序，并查集 → Kruskal",
+            style = StudyStyle.caption, color = SecondaryText)
         lessons.groupBy { it.topic }.forEach { (topic, units) ->
             Text(topic.title, style = StudyStyle.heading, color = StudyStyle.active)
             WorkPanel {
@@ -60,6 +62,7 @@ internal fun CourseCatalog(
                         Surface(onClick = { onLesson(lesson) }, color = Panel) {
                             Column(Modifier.fillMaxWidth().heightIn(min = StudyStyle.touch).padding(vertical = 6.dp)) {
                                 Text(lesson.title, style = StudyStyle.heading)
+                                lesson.interaction.skill?.let { Text(it, color = Mint, style = StudyStyle.caption) }
                                 Text("$status · 约 ${lesson.estimatedMinutes} 分钟", style = StudyStyle.caption,
                                     color = if (attempt.completed(lesson)) StudyStyle.active else SecondaryText)
                             }
@@ -119,15 +122,16 @@ private fun LessonBody(
     onRelated: (CourseInteraction) -> Unit,
     onExperiment: (CourseExperiment) -> Unit,
 ) {
+    val guided = lesson.interaction.guidedChoice
     val links = lesson.interaction.connectivity
     val union = lesson.interaction == CourseInteraction.UNION_FIND
     val heap = lesson.interaction == CourseInteraction.MIN_HEAP
     Column {
         Text(lesson.title, style = MaterialTheme.typography.titleLarge)
         Text(lesson.objective, style = StudyStyle.caption, color = StudyStyle.active)
-        var expanded by rememberSaveable(lesson.id) { mutableStateOf(!heap && !links) }
+        var expanded by rememberSaveable(lesson.id) { mutableStateOf(!heap && !links && !guided) }
         TextButton(onClick = { expanded = !expanded }) {
-            Text(if (expanded) "收起原理" else if (links) "查看操作规则" else "看原理与下标公式")
+            Text(if (expanded) "收起原理" else if (links || guided) "查看操作规则" else "看原理与下标公式")
         }
         if (expanded) {
             Text(
@@ -137,7 +141,9 @@ private fun LessonBody(
             Text(lesson.explanation, Modifier.padding(top = StudyStyle.gap))
         }
     }
-    if (links) {
+    if (guided) {
+        SearchOrOrder(lesson, attempt, onAttempt)
+    } else if (links) {
         ConnectivityExercise(lesson, attempt, onAttempt)
     } else if (heap) {
         HeapExercise(lesson, attempt, onAttempt)
@@ -166,11 +172,13 @@ private fun LessonBody(
         Text(lesson.check.prompt, Modifier.padding(vertical = 8.dp))
         val ready = attempt.canAnswer(lesson)
         if (!ready) Text(
-            if (links) "完成主场景和变式后再作答。" else if (heap) "任选一个数完成插入，再完成取出最小值。" else if (lesson.interaction.isTrace) "完成常规场景和边界场景后再作答。" else "先运行两种操作，再选择答案。",
+            if (links || guided) "完成主场景和变式后再作答。" else if (heap) "任选一个数完成插入，再完成取出最小值。" else if (lesson.interaction.isTrace) "完成常规场景和边界场景后再作答。" else "先运行两种操作，再选择答案。",
             color = SecondaryText,
         )
-        if (links && attempt.answer != null && !attempt.completed(lesson)) {
+        if ((links || guided) && attempt.answer != null && !attempt.completed(lesson)) {
             val hint = when {
+                lesson.interaction == CourseInteraction.LOWER_BOUND -> "第一个 5 左边是 2。只命中任意一个 5 还不足以确定左边界。"
+                lesson.interaction == CourseInteraction.TOPOLOGICAL -> "试着沿 1 → 2 → 3 → 1 走一圈。没有入度为零的起点。"
                 union && attempt.answer == "0" -> "只在同大小时留小编号根。合并 0 与 3 前，两个集合各有几个节点？"
                 union -> "3 在第二次合并后已有父节点。沿父指针找根，不能只看端点编号。"
                 attempt.answer == "5" -> "最轻的三条边围成三角形，节点 3 还没有接入。"
@@ -215,6 +223,14 @@ private fun LessonBody(
                 Text(if (union) "下一课 · Kruskal 最小生成树" else "回看 · 并查集与路径压缩")
             }
         }
+        val related = when (lesson.interaction) {
+            CourseInteraction.BINARY_BOUNDARY -> CourseInteraction.LOWER_BOUND to "下一课 · lower_bound"
+            CourseInteraction.LOWER_BOUND -> CourseInteraction.BINARY_BOUNDARY to "回看 · 二分边界"
+            CourseInteraction.FIFO_QUEUE -> CourseInteraction.TOPOLOGICAL to "下一课 · 拓扑排序"
+            CourseInteraction.TOPOLOGICAL -> CourseInteraction.FIFO_QUEUE to "回看 · FIFO 队列"
+            else -> null
+        }
+        related?.let { (kind, label) -> TextButton(onClick = { onRelated(kind) }) { Text(label) } }
         Text(lesson.source, Modifier.padding(top = 8.dp), color = SecondaryText, style = MaterialTheme.typography.bodySmall)
     }
 }

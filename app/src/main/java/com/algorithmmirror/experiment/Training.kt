@@ -14,11 +14,12 @@ internal data class TrainingChallenge(
 }
 
 /** 返回非降序数组中首个不小于目标的位置，未找到时返回数组长度。 */
-internal fun lowerBound(values: List<Int>, target: Int): Int {
+internal fun lowerBound(values: List<Int>, target: Int, observe: ((Int, Int, Int) -> Unit)? = null): Int {
     var left = 0
     var right = values.size
     while (left < right) {
         val mid = left + (right - left) / 2
+        observe?.invoke(left, right, mid)
         if (values[mid] < target) left = mid + 1 else right = mid
     }
     return left

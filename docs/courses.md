@@ -84,3 +84,9 @@ DFS 与树遍历也提供回放和轨迹滑块，递归栈与已访问顺序分�
 [Android 系统分享接收](https://developer.android.com/develop/ui/compose/sharing/receive) · [图片 OCR 评估](ocr-evaluation.md)
 
 [真机验收步骤](android-verification.md) · [开发结果](development-log.md)
+
+## 移动路线阶段 2 · 半开区间和拓扑排序
+
+从二分边界跳到 lower_bound。重复值场景中 mid 指到第二个 5，选 hi = mid，继续左找。再做无答案变式，返回长度 3。空数组、首位极小值和末位极大值可选。
+
+从 FIFO 跳到拓扑排序。点入度为零的节点，再逐条点选出边。例如先选 1，删除 1→4 与 1→2，两条边可任意先后。选 0 开始也正确。有环变式处理 0→1 后无法继续。主场景与变式都完成后进入理解检查。

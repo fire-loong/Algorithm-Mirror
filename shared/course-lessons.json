@@ -274,6 +274,32 @@
       "source": "算法镜原创 · Kruskal 选边轨迹",
       "license": "项目原创，随算法镜分发",
       "reviewStatus": "reviewed"
+    },
+    {
+      "id": "lower-bound", "version": 1, "category": "ARRAY", "title": "lower_bound 的第一个位置",
+      "objective": "选择收缩方向，找到第一个不小于目标的下标。",
+      "prerequisites": ["二分边界"], "estimatedMinutes": 2,
+      "explanation": "非降序数组的搜索范围是 [lo, hi)，hi 不参与比较。小于目标时丢弃 mid 及左侧，否则把 mid 留作可能的答案上界，继续查左侧。相等时也不能直接返回。若没有符合项，返回数组长度。",
+      "interactionType": "LOWER_BOUND",
+      "check": {
+        "prompt": "在 [2, 5, 5, 8] 查找第一个不小于 5 的位置，下标从 0 开始，应返回什么？",
+        "options": [{"id":"2","label":"下标 2"},{"id":"1","label":"下标 1"},{"id":"4","label":"长度 4"}],
+        "basis": "两个 5 都满足条件，但第一次遇到的下标 2 左边仍有一个 5。继续收缩后 lo 和 hi 在 1 相遇。"
+      },
+      "source": "算法镜原创 · 复用专项训练 lowerBound", "license": "项目原创，随算法镜分发", "reviewStatus": "reviewed"
+    },
+    {
+      "id": "topological-order", "version": 1, "category": "GRAPH", "title": "拓扑排序与入度",
+      "objective": "选择零入度节点，预测并删除出边，判断是否有环。",
+      "prerequisites": ["FIFO 队列"], "estimatedMinutes": 3,
+      "explanation": "箭头从前驱指向后继。每次从零入度队列任选一点输出，删除它的全部出边，后继入度逐条减一。多个点同时可选时，合法顺序可能不止一个。队列为空且输出不足 n 个节点，说明存在有向环。",
+      "interactionType": "TOPOLOGICAL",
+      "check": {
+        "prompt": "图有 0→1、1→2、2→3、3→1。输出 0 并删除 0→1 后，剩余节点都没有零入度。图中是否有环？",
+        "options": [{"id":"false","label":"无环，只需换顺序"},{"id":"true","label":"有环，无法输出全部节点"}],
+        "basis": "只输出了 1 个节点，少于 4 个。1、2、3 相互依赖，形成有向环。"
+      },
+      "source": "算法镜原创 · 拓扑排序入度轨迹", "license": "项目原创，随算法镜分发", "reviewStatus": "reviewed"
     }
   ]
 }
