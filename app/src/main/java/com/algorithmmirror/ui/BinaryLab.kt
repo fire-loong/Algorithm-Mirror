@@ -1,5 +1,8 @@
 package com.algorithmmirror.ui
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -179,6 +182,7 @@ private fun ExamplePicker(example: BinaryExample, onChoose: (BinaryExample) -> U
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 internal fun ReplayControls(
     step: Int,
     lastStep: Int,
@@ -187,7 +191,7 @@ internal fun ReplayControls(
     onJump: (Int) -> Unit,
     onReset: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text("轨迹回放", style = MaterialTheme.typography.titleMedium)
         Text("第 ${step + 1} / ${lastStep + 1} 步", color = SecondaryText)
     }
@@ -198,7 +202,10 @@ internal fun ReplayControls(
         steps = lastStep - 1,
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = "跳转到轨迹步骤" },
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(
+        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+        maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.1f) 2 else 4,
+    ) {
         Button(
             onClick = onPlay,
             enabled = playing || step < lastStep,

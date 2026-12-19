@@ -25,6 +25,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -178,15 +179,23 @@ private fun BubbleExercise(scenario: String, savedStep: Int, onStep: (Int, Int) 
 @Composable
 internal fun ExerciseWithCode(lines: List<String>, line: Int, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth >= 625.dp) {
+        val wide = maxWidth >= 600.dp
+        var expanded by key(wide) { rememberSaveable { mutableStateOf(wide) } }
+        val reference: @Composable () -> Unit = {
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "收起伪代码" else "展开伪代码 · 第 $line 行")
+            }
+            if (expanded) WorkPanel { CodePanel(lines, line, "伪代码") }
+        }
+        if (wide) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
-                Column(Modifier.weight(1f)) { WorkPanel { CodePanel(lines, line, "伪代码") } }
+                Column(Modifier.weight(1f)) { reference() }
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 content()
-                WorkPanel { CodePanel(lines, line, "伪代码") }
+                reference()
             }
         }
     }

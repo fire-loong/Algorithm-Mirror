@@ -256,6 +256,7 @@ private fun MirrorApp(
                 CourseLessonScreen(
                     lesson = activeLesson,
                     attempt = courseProgress.attempt(activeLesson),
+                    onRelated = { kind -> openLesson(lessons.first { it.interaction == kind }) },
                     onAttempt = { updateCourse(courseProgress.update(activeLesson, it)) },
                     onAnswer = { choice ->
                         val answered = courseProgress.attempt(activeLesson).answer(activeLesson, choice)

@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,13 +74,16 @@ internal fun LessonPlayback(
     step: Int,
     lastStep: Int,
     choose: (@Composable (jump: (Int) -> Unit) -> Unit)? = null,
+    pauseHere: Boolean = false,
     onStep: (Int) -> Unit,
 ) {
     var playing by remember { mutableStateOf(false) }
+    val advance by rememberUpdatedState(onStep)
+    LaunchedEffect(step) { if (pauseHere) playing = false }
     LaunchedEffect(playing, step, lastStep) {
         if (playing && step < lastStep) {
             delay(700)
-            onStep(step + 1)
+            advance(step + 1)
         } else {
             playing = false
         }

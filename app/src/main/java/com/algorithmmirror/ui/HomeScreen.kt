@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +45,7 @@ internal fun HomeScreen(
         Column(
             Modifier.widthIn(max = 840.dp).fillMaxWidth()
                 .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(StudyStyle.gap),
         ) {
             Text("算法镜", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             if (BuildConfig.LOCAL_TRIAL) {
@@ -57,8 +56,9 @@ internal fun HomeScreen(
                 )
             }
             WorkPanel {
+                Text("学习进度 · 接着学", color = StudyStyle.active, style = StudyStyle.caption)
                 Text(resumeLesson, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Button(onClick = onResume, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+                Button(onClick = onResume, modifier = Modifier.fillMaxWidth().padding(top = StudyStyle.gap).heightIn(min = StudyStyle.touch)) {
                     Text("继续学习")
                 }
             }
@@ -103,17 +103,16 @@ private fun EntryCard(title: String, description: String, onClick: () -> Unit, m
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = StudyStyle.panel,
         color = Panel,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Divider),
     ) {
         Row(
-            Modifier.padding(16.dp),
+            Modifier.padding(StudyStyle.inset),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(title, style = StudyStyle.heading, fontWeight = FontWeight.SemiBold)
                 Text(description, style = MaterialTheme.typography.bodyMedium, color = SecondaryText)
             }
         }

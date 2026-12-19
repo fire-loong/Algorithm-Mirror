@@ -1,6 +1,5 @@
 package com.algorithmmirror.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +12,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+
+internal object StudyStyle {
+    val inset = 14.dp
+    val gap = 8.dp
+    val panel = RoundedCornerShape(16.dp)
+    val touch = 48.dp
+    val heading @Composable get() = MaterialTheme.typography.titleMedium
+    val caption @Composable get() = MaterialTheme.typography.bodyMedium
+    val active @Composable get() = MaterialTheme.colorScheme.primary
+    val warning @Composable get() = MaterialTheme.colorScheme.secondary
+}
 
 internal val Ink = Color(0xFF0B111A)
 internal val Panel = Color(0xFF131D2A)
@@ -33,6 +43,8 @@ internal fun MirrorTheme(content: @Composable () -> Unit) {
             primaryContainer = MintPanel,
             onPrimaryContainer = Mint,
             secondary = Amber,
+            secondaryContainer = MintPanel,
+            onSecondaryContainer = Mint,
             background = Ink,
             onBackground = PrimaryText,
             surface = Panel,
@@ -50,9 +62,8 @@ internal fun WorkPanel(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = Panel,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, Divider),
+        shape = StudyStyle.panel,
     ) {
-        Column(Modifier.padding(16.dp), content = content)
+        Column(Modifier.padding(StudyStyle.inset), content = content)
     }
 }

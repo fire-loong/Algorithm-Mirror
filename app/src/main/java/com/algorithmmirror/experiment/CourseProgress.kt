@@ -6,6 +6,11 @@ internal data class CourseAttempt(
     val operation: String? = null,
     val answer: String? = null,
     val traceStep: Int = 0,
+    val heapInput: Int = -1,
+    val prediction: Int? = null,
+    val variant: Int? = null,
+    val firstNode: Int = 3,
+    val secondNode: Int = 4,
 ) {
     fun canAnswer(lesson: CourseLesson): Boolean = lesson.interaction.requiredOperations.all { it.id in explored }
 
@@ -18,12 +23,12 @@ internal data class CourseAttempt(
 
     fun answer(lesson: CourseLesson, choice: String): CourseAttempt {
         require(canAnswer(lesson) && lesson.check.options.any { it.id == choice })
-        return copy(answer = choice)
+        return copy(answer = choice, variant = if (choice == lesson.answerId) variant else null)
     }
 
     fun selectScenario(lesson: CourseLesson, choice: String): CourseAttempt {
         require(lesson.interaction.isTrace && lesson.interaction.operations.any { it.id == choice })
-        return copy(operation = choice, traceStep = 0)
+        return copy(operation = choice, traceStep = 0, prediction = null)
     }
 
     fun moveThrough(lesson: CourseLesson, choice: String, step: Int, lastStep: Int): CourseAttempt {
@@ -31,20 +36,49 @@ internal data class CourseAttempt(
         val next = step.coerceIn(0, lastStep)
         return selectScenario(lesson, choice).copy(
             traceStep = next,
+            prediction = prediction.takeIf { !lesson.interaction.connectivity && choice == operation && next > 0 },
             explored = if (next == lastStep) explored + choice else explored,
         )
+    }
+
+    fun links(lesson: CourseLesson): ConnectivityTrace {
+        val scenario = operation ?: lesson.interaction.operations.first().id
+        return when (lesson.interaction) {
+            CourseInteraction.UNION_FIND -> unionTrace(scenario, firstNode, secondNode)
+            CourseInteraction.KRUSKAL -> spanningLesson(scenario)
+            else -> error("非连通性课程")
+        }
+    }
+
+    fun decide(lesson: CourseLesson, join: Boolean): CourseAttempt {
+        val choice = operation ?: lesson.interaction.operations.first().id
+        val frames = links(lesson).frames
+        val expected = checkNotNull(frames[traceStep].question).joins
+        return if (expected == join) moveThrough(lesson, choice, traceStep + 1, frames.lastIndex)
+        else copy(operation = choice, prediction = if (join) 1 else 0)
     }
 
     fun checked(lesson: CourseLesson): CourseAttempt {
         if (version != lesson.version) return CourseAttempt(lesson.version)
         val valid = lesson.interaction.operations.map { it.id }.toSet()
         val selected = operation?.takeIf { it in valid && (lesson.interaction.isTrace || it in explored) }
-        return copy(
+        val restored = copy(
+            firstNode = firstNode.takeIf { it in 0..4 } ?: 3,
+            secondNode = secondNode.takeIf { it in 0..4 } ?: 4,
             explored = explored.intersect(valid),
             operation = selected,
+            heapInput = heapInput.takeIf { it in heapInputs } ?: -1,
+            prediction = prediction?.takeIf { selected == "extract" && it in 1..2 },
+            variant = variant?.takeIf { lesson.interaction == CourseInteraction.MIN_HEAP && completed(lesson) && it in 1..2 },
             answer = answer?.takeIf { canAnswer(lesson) && lesson.check.options.any { option -> option.id == it } },
             traceStep = if (lesson.interaction.isTrace && selected != null) traceStep.coerceAtLeast(0) else 0,
         )
+        if (!lesson.interaction.connectivity) return restored
+        val frames = restored.links(lesson).frames
+        val step = restored.traceStep.coerceIn(frames.indices)
+        return restored.copy(traceStep = step, prediction = prediction?.takeIf {
+            it in 0..1 && frames[step].question != null
+        })
     }
 }
 

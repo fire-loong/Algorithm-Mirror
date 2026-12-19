@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.error
+import com.algorithmmirror.experiment.CourseInteraction
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -38,9 +43,12 @@ internal fun CourseCatalog(
 ) {
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     LearningPage("课程目录", "‹ 首页", onBack) {
+        val finished = lessons.count { progress.attempt(it).completed(it) }
+        Text("已完成 $finished / ${lessons.size} 门微课", style = StudyStyle.heading)
+        LinearProgressIndicator(progress = { finished.toFloat() / lessons.size }, modifier = Modifier.fillMaxWidth())
         lessons.groupBy { it.topic }.forEach { (topic, units) ->
+            Text(topic.title, style = StudyStyle.heading, color = StudyStyle.active)
             WorkPanel {
-                Text(topic.title, style = MaterialTheme.typography.titleLarge)
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     units.forEach { lesson ->
                         val attempt = progress.attempt(lesson)
@@ -49,19 +57,19 @@ internal fun CourseCatalog(
                             lesson.id in progress.attempts -> "学习中"
                             else -> "未开始"
                         }
-                        OutlinedButton(
-                            onClick = { onLesson(lesson) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) { Text(lesson.title) }
-                        Text("$status · 约 ${lesson.estimatedMinutes} 分钟", color = SecondaryText)
+                        Surface(onClick = { onLesson(lesson) }, color = Panel) {
+                            Column(Modifier.fillMaxWidth().heightIn(min = StudyStyle.touch).padding(vertical = 6.dp)) {
+                                Text(lesson.title, style = StudyStyle.heading)
+                                Text("$status · 约 ${lesson.estimatedMinutes} 分钟", style = StudyStyle.caption,
+                                    color = if (attempt.completed(lesson)) StudyStyle.active else SecondaryText)
+                            }
+                        }
                     }
                     ExperimentLinks(topic.experiments, onExperiment)
                 }
             }
         }
         WorkPanel {
-            val finished = lessons.count { progress.attempt(it).completed(it) }
-            Text("微课进度 $finished/${lessons.size}", style = MaterialTheme.typography.titleMedium)
             TextButton(
                 onClick = { confirmClear = true }, enabled = progress.attempts.isNotEmpty(),
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -90,75 +98,124 @@ internal fun CourseLessonScreen(
     attempt: CourseAttempt,
     onAttempt: (CourseAttempt) -> Unit,
     onAnswer: (String) -> Unit,
+    onRelated: (CourseInteraction) -> Unit,
     onExperiment: (CourseExperiment) -> Unit,
     onBack: () -> Unit,
     backLabel: String,
 ) {
-    LearningPage("微课", backLabel, onBack) {
-        WorkPanel {
-            Text(lesson.title, style = MaterialTheme.typography.headlineSmall)
+    androidx.compose.runtime.key(lesson.id) {
+        LearningPage("微课", backLabel, onBack) {
+            LessonBody(lesson, attempt, onAttempt, onAnswer, onRelated, onExperiment)
+        }
+    }
+}
+
+@Composable
+private fun LessonBody(
+    lesson: CourseLesson,
+    attempt: CourseAttempt,
+    onAttempt: (CourseAttempt) -> Unit,
+    onAnswer: (String) -> Unit,
+    onRelated: (CourseInteraction) -> Unit,
+    onExperiment: (CourseExperiment) -> Unit,
+) {
+    val links = lesson.interaction.connectivity
+    val union = lesson.interaction == CourseInteraction.UNION_FIND
+    val heap = lesson.interaction == CourseInteraction.MIN_HEAP
+    Column {
+        Text(lesson.title, style = MaterialTheme.typography.titleLarge)
+        Text(lesson.objective, style = StudyStyle.caption, color = StudyStyle.active)
+        var expanded by rememberSaveable(lesson.id) { mutableStateOf(!heap && !links) }
+        TextButton(onClick = { expanded = !expanded }) {
+            Text(if (expanded) "收起原理" else if (links) "查看操作规则" else "看原理与下标公式")
+        }
+        if (expanded) {
             Text(
                 "约 ${lesson.estimatedMinutes} 分钟 · 先修建议 ${lesson.prerequisites.joinToString("、")}",
                 Modifier.padding(vertical = 6.dp), color = SecondaryText,
             )
-            Text(lesson.objective, style = MaterialTheme.typography.titleMedium, color = Mint)
-            Text(lesson.explanation, Modifier.padding(top = 8.dp))
+            Text(lesson.explanation, Modifier.padding(top = StudyStyle.gap))
         }
-        if (lesson.interaction.isTrace) {
-            GuidedCourseExercise(lesson, attempt, onAttempt)
-        } else {
-            val result = remember(lesson, attempt.operation) { attempt.operation?.let(lesson.interaction::run) }
-            WorkPanel {
-                Text("动手比较 · ${attempt.explored.size}/${lesson.interaction.operations.size}", style = MaterialTheme.typography.titleMedium)
-                lesson.interaction.operations.forEach { operation ->
-                    Button(
-                        onClick = { onAttempt(attempt.run(lesson, operation.id)) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text(if (operation.id == attempt.operation) "当前 · ${operation.label}" else operation.label) }
-                }
-                if (result != null) {
-                    Column(Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-                        Text(result.summary, style = MaterialTheme.typography.titleMedium, color = Mint)
-                        Text(result.detail, color = SecondaryText)
-                    }
-                }
-            }
-        }
+    }
+    if (links) {
+        ConnectivityExercise(lesson, attempt, onAttempt)
+    } else if (heap) {
+        HeapExercise(lesson, attempt, onAttempt)
+    } else if (lesson.interaction.isTrace) {
+        GuidedCourseExercise(lesson, attempt, onAttempt)
+    } else {
+        val result = remember(lesson, attempt.operation) { attempt.operation?.let(lesson.interaction::run) }
         WorkPanel {
-            Text("理解检查", style = MaterialTheme.typography.titleMedium)
-            Text(lesson.check.prompt, Modifier.padding(vertical = 8.dp))
-            val ready = attempt.canAnswer(lesson)
-            if (!ready) Text(
-                if (lesson.interaction.isTrace) "完成常规场景和边界场景后再作答。" else "先运行两种操作，再选择答案。",
-                color = SecondaryText,
-            )
-            lesson.check.options.forEach { option ->
-                OutlinedButton(
-                    onClick = { onAnswer(option.id) },
-                    enabled = ready,
+            Text("动手比较 · ${attempt.explored.size}/${lesson.interaction.operations.size}", style = MaterialTheme.typography.titleMedium)
+            lesson.interaction.operations.forEach { operation ->
+                Button(
+                    onClick = { onAttempt(attempt.run(lesson, operation.id)) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text(if (attempt.answer == option.id) "已选 · ${option.label}" else option.label) }
+                ) { Text(if (operation.id == attempt.operation) "当前 · ${operation.label}" else operation.label) }
             }
-            if (attempt.answer != null) {
-                val completed = attempt.completed(lesson)
+            if (result != null) {
                 Column(Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-                    Text(if (completed) "作答正确 · 微课已完成" else "还需核对 · 可改选答案", color = if (completed) Mint else Amber)
-                    if (completed) Text(lesson.check.basis, Modifier.padding(top = 4.dp))
+                    Text(result.summary, style = MaterialTheme.typography.titleMedium, color = Mint)
+                    Text(result.detail, color = SecondaryText)
                 }
             }
-            if (attempt.operation != null) {
-                TextButton(
-                    onClick = { onAttempt(CourseAttempt(lesson.version)) }, modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("重做本课") }
+        }
+    }
+    WorkPanel {
+        Text("理解检查", style = MaterialTheme.typography.titleMedium)
+        Text(lesson.check.prompt, Modifier.padding(vertical = 8.dp))
+        val ready = attempt.canAnswer(lesson)
+        if (!ready) Text(
+            if (links) "完成主场景和变式后再作答。" else if (heap) "任选一个数完成插入，再完成取出最小值。" else if (lesson.interaction.isTrace) "完成常规场景和边界场景后再作答。" else "先运行两种操作，再选择答案。",
+            color = SecondaryText,
+        )
+        if (links && attempt.answer != null && !attempt.completed(lesson)) {
+            val hint = when {
+                union && attempt.answer == "0" -> "只在同大小时留小编号根。合并 0 与 3 前，两个集合各有几个节点？"
+                union -> "3 在第二次合并后已有父节点。沿父指针找根，不能只看端点编号。"
+                attempt.answer == "5" -> "最轻的三条边围成三角形，节点 3 还没有接入。"
+                else -> "接入节点 3 时还有权重 3 的边。先比较它和权重 4 的边。"
+            }
+            Text(hint, Modifier.semantics { error(hint); liveRegion = LiveRegionMode.Polite }, color = Amber)
+        }
+        val retry = heap && attempt.answer != null && !attempt.completed(lesson)
+        if (retry) Text(
+            "9 只是临时移顶。先排除 9，再比较左右孩子 5 和 3，谁更小？",
+            Modifier.semantics { error("请重新比较两个孩子的值") }, color = StudyStyle.warning,
+        )
+        lesson.check.options.filterNot { retry && it.id == "9" }.forEach { option ->
+            OutlinedButton(
+                onClick = { onAnswer(option.id) },
+                enabled = ready,
+                modifier = Modifier.semantics { selected = attempt.answer == option.id }.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(if (attempt.answer == option.id) "已选 · ${option.label}" else option.label) }
+        }
+        if (attempt.answer != null) {
+            val completed = attempt.completed(lesson)
+            Column(Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+                Text(if (completed) "作答正确 · 微课已完成" else "还需核对 · 可改选答案", color = if (completed) Mint else Amber)
+                if (completed) Text(lesson.check.basis, Modifier.padding(top = 4.dp))
             }
         }
-        WorkPanel {
-            if (lesson.topic.experiments.isNotEmpty()) {
-                Text("完整实验", style = MaterialTheme.typography.titleMedium)
-                ExperimentLinks(lesson.topic.experiments, onExperiment)
-            }
-            Text(lesson.source, Modifier.padding(top = 8.dp), color = SecondaryText, style = MaterialTheme.typography.bodySmall)
+        if (heap && attempt.completed(lesson)) HeapVariant(attempt, onAttempt)
+        if (attempt.operation != null) {
+            TextButton(
+                onClick = { onAttempt(CourseAttempt(lesson.version)) }, modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text("重做本课") }
         }
+    }
+    WorkPanel {
+        if (lesson.topic.experiments.isNotEmpty()) {
+            Text("完整实验", style = MaterialTheme.typography.titleMedium)
+            if (heap) Text("Dijkstra 反复取出当前距离最小的候选。图实验展示优先队列条目和距离变化，不展示堆内部数组与交换。")
+            ExperimentLinks(lesson.topic.experiments, onExperiment)
+        }
+        if (links) {
+            TextButton(onClick = { onRelated(if (union) CourseInteraction.KRUSKAL else CourseInteraction.UNION_FIND) }) {
+                Text(if (union) "下一课 · Kruskal 最小生成树" else "回看 · 并查集与路径压缩")
+            }
+        }
+        Text(lesson.source, Modifier.padding(top = 8.dp), color = SecondaryText, style = MaterialTheme.typography.bodySmall)
     }
 }
 
