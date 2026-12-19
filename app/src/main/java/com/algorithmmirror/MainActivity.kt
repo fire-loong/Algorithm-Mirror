@@ -163,6 +163,11 @@ private fun MirrorApp(
         lessonId = lesson.id
     }
 
+    val problemLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val kind = result.data?.getStringExtra(ProblemDraftActivity.LESSON)
+        lessons.firstOrNull { it.interaction.name == kind }?.let { openLesson(it) }
+    }
+
     fun resumeBinary() {
         route = if (binary.inTraining) Entry.TRAINING else Entry.COURSE
     }
@@ -393,7 +398,7 @@ private fun MirrorApp(
                         }
                     },
                     onReview = ::openReview,
-                    onProblem = { context.startActivity(Intent(context, ProblemDraftActivity::class.java)) },
+                    onProblem = { problemLauncher.launch(Intent(context, ProblemDraftActivity::class.java)) },
                     onCatalog = { catalogOpen = true },
                     onResumeBinary = ::resumeBinary,
                     onCourse = {

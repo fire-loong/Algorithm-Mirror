@@ -1,5 +1,6 @@
 package com.algorithmmirror
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -29,6 +30,8 @@ internal sealed interface ProblemPage {
 }
 
 internal class ProblemDraftState : ViewModel() {
+    val paper = PaperSession()
+    override fun onCleared() = paper.close()
     var page by mutableStateOf<ProblemPage?>(null)
 }
 
@@ -39,6 +42,10 @@ class ProblemDraftActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (state.page == null) {
+            // A process killed during external capture can leave one private temporary JPEG.
+            java.io.File(cacheDir, "problem-camera").listFiles()?.filter {
+                it.isFile && it.name.startsWith("paper") && it.extension == "jpg"
+            }?.forEach { it.delete() }
             val received = intent.getStringExtra(PREVIEW).takeIf { savedInstanceState?.getBoolean(COMPLETED) != true }
             val failure = ProblemInputError.entries.firstOrNull { it.name == intent.getStringExtra(SHARE_ERROR) }
             state.page = when {
@@ -57,6 +64,11 @@ class ProblemDraftActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         ProblemDraftScreen(
                             page = checkNotNull(state.page),
+                            paper = state.paper,
+                            onLesson = { kind ->
+                                setResult(RESULT_OK, Intent().putExtra(LESSON, kind.name))
+                                finish()
+                            },
                             currentSaved = store::problemDraft,
                             onPage = { state.page = it },
                             onSave = {
@@ -86,6 +98,7 @@ class ProblemDraftActivity : ComponentActivity() {
     }
 
     companion object {
+        internal const val LESSON = "paper_lesson"
         internal const val PREVIEW = "com.algorithmmirror.extra.PROBLEM_PREVIEW"
         internal const val SHARE_ERROR = "com.algorithmmirror.extra.PROBLEM_SHARE_ERROR"
         private const val COMPLETED = "problem_preview_completed"

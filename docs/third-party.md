@@ -12,3 +12,10 @@
 | Python 3 标准库 | [Python 许可](https://docs.python.org/3/license.html)，PSF License。 |
 
 首页图示、应用图标和实验示例为本项目编写。模型通过开发端接口调用，匿名试用版离线运行。演示所用画面来自本项目的真机操作。
+
+## 离线题面识别
+
+- [Tesseract4Android 4.9.0](https://github.com/adaptech-cz/Tesseract4Android/tree/4.9.0) 的标准单线程 AAR 原样归档于 app/libs，内含 Tesseract 5.5.1。来自 [JitPack 构件](https://jitpack.io/cz/adaptech/tesseract4android/tesseract4android/4.9.0/tesseract4android-4.9.0.aar)，已对照发布 SHA-1。SHA-256 为 `bce5d6413a1a5ae3d7240033fbbc851ba3217d0a08d9769400e17a077f42cb2a`。
+- [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) 的 eng、chi_sim 模型原样随包分发。官方 Git 对象分别为 `bbef4675053b5b468cdb477053e28b1c698ba08e`、`388bac276d033d06e5ed5ba7a7ad14ae58f97dab`。引擎、封装及模型采用 Apache-2.0。
+- This software is based in part on the work of the Independent JPEG Group. AAR 集成 libjpeg 9f、Leptonica 1.85.0 和 libpng 1.6.48。归属和许可随 APK 的 [assets/licenses](../app/src/main/assets/licenses) 提供。
+- 引擎最低 API 21，项目最低 API 24。包含 arm64-v8a、armeabi-v7a、x86、x86_64。本地模型无需按需下载，不依赖 Google 服务。代价是 APK 增大，第一次识别在应用私有目录再复制约 6.3 MiB 的模型。更新时须同步核验构件、许可证、模型和设备测试。

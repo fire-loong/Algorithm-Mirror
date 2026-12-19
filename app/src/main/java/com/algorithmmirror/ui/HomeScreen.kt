@@ -76,7 +76,7 @@ internal fun HomeScreen(
                 EntryCard("课程目录", "微课与完整实验", onCatalog)
             }
             if (recommendation != null) RecommendationDetails(recommendation, onDisableSuggestions)
-            EntryCard("本机题面", "查看或编辑已确认的分享内容", onProblem)
+            EntryCard("本机题面", "拍照、图片或 PDF 离线识别与校对", onProblem)
             Text("实验与训练", style = MaterialTheme.typography.titleMedium)
             WorkPanel {
                 Text(binaryResumeLabel, style = MaterialTheme.typography.bodyMedium, color = SecondaryText)

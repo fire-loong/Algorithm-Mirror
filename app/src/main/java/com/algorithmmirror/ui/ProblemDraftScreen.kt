@@ -18,6 +18,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.algorithmmirror.PaperSession
+import com.algorithmmirror.experiment.CourseInteraction
+import com.algorithmmirror.experiment.loadCourseLessons
+import com.algorithmmirror.experiment.paperSuggestion
+import androidx.compose.ui.platform.LocalContext
 import com.algorithmmirror.ProblemPage
 import com.algorithmmirror.experiment.ProblemTextLimit
 import com.algorithmmirror.experiment.problemTextError
@@ -27,6 +32,8 @@ private enum class Confirmation { REPLACE, CLEAR }
 @Composable
 internal fun ProblemDraftScreen(
     page: ProblemPage,
+    paper: PaperSession,
+    onLesson: (CourseInteraction) -> Unit,
     currentSaved: () -> String?,
     onPage: (ProblemPage) -> Unit,
     onSave: (String) -> Unit,
@@ -36,7 +43,11 @@ internal fun ProblemDraftScreen(
     val editor = page as? ProblemPage.Editing
     var confirm by remember { mutableStateOf<Confirmation?>(null) }
     val back = {
-        if (editor != null && !editor.shared) onPage(ProblemPage.Saved(currentSaved())) else onClose()
+        when {
+            paper.page != null || paper.busy || paper.text != null -> paper.discard()
+            editor != null && !editor.shared -> onPage(ProblemPage.Saved(currentSaved()))
+            else -> onClose()
+        }
     }
     BackHandler(enabled = editor != null, onBack = back)
     LearningPage(if (editor?.shared == true || page is ProblemPage.Rejected) "分享导入" else "本机题面", "‹ 返回", back) {
@@ -44,9 +55,24 @@ internal fun ProblemDraftScreen(
             when (page) {
                 is ProblemPage.Rejected -> Text(page.error.message)
                 is ProblemPage.Saved -> {
+                    PaperImport(paper, page.text, onSave)
+                    if (paper.page != null || paper.busy || paper.text != null) return@WorkPanel
                     if (page.text == null) {
                         Text("还没有本机题面。可在浏览器或笔记应用通过系统分享发送文字或链接。")
                     } else {
+                        val assets = LocalContext.current.assets
+                        val choices = remember(assets) { loadCourseLessons(assets) }
+                        val suggested = remember(page.text) { paperSuggestion(page.text) }
+                        val candidate = choices.firstOrNull { it.interaction == suggested }
+                        if (candidate != null) {
+                            Text("题面关键词可能对应下列课程。课程使用自带示例，请先确认。")
+                            Button(onClick = { onLesson(candidate.interaction) }) { Text("学习 · ${candidate.title}") }
+                        } else Text("未找到唯一匹配，已仅保留文字。", color = SecondaryText)
+                        var choose by remember { mutableStateOf(false) }
+                        TextButton(onClick = { choose = !choose }) { Text(if (choose) "收起课程" else "自行选择分步课程") }
+                        if (choose) choices.forEach { lesson ->
+                            TextButton(onClick = { onLesson(lesson.interaction) }) { Text(lesson.title) }
+                        }
                         SelectionContainer { Text(page.text, fontFamily = FontFamily.Monospace) }
                         TextButton(onClick = { onPage(ProblemPage.Editing(page.text, page.text, shared = false)) },
                             modifier = Modifier.heightIn(min = 48.dp)) { Text("编辑题面") }

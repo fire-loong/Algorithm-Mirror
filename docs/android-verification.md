@@ -101,3 +101,11 @@ V2352A 隔离包完成两课主场景、变式及错误改答。并查集错答�
 ## 移动路线阶段 3 · 可解释推荐
 
 用新记录打开首页，核对默认课程。在 lower_bound 相等时两次选 lo = mid + 1，回首页查看错误类型及次数。改正后检查计数与自评，切换关闭每日建议，再从目录和复习进入。核对复习答错不能自动标为掌握。
+
+## 移动路线阶段 4 · 印刷题面与本机校对
+
+2026-12-19，V2352A / Android 16。为保留原包数据，以隔离包名 com.algorithmmirror.trialcheck 构建 Trial 和 androidTest，主包 SHA-256 为 `f25394e9b3317d72347ced0e6396bd950ba996d7291e7469c917370617078229`。aapt 确认无 INTERNET，使用无线 ADB，未关闭整机网络。运行 `adb shell am instrument -w com.algorithmmirror.trialcheck.test/com.algorithmmirror.PaperInstrumentation` 返回 status=OK。合成 1400×500 图，检查清晰图、裁剪和 PDF 第二页含 2026，中文输出非空、代码包含 left/right，空损坏文件被拒绝。单次引擎耗时及输出如下。
+
+- 清晰 480 ms，旋转再复原 444 ms，标题都把「拓」读成「折」。PDF 481 ms，错为「拍」。
+- 标题裁剪混合模式 331 ms 得到 FHthHEFR 2026，中文模式 204 ms 得到「折扑排序 2026」。代码选区 170 ms，`if (left <= right)` 正确，`10^5` 错为 `1045`。降采样模糊图 561 ms，中文和比较符均不可靠。此处没有统计准确率。
+- 同机隔离 Debug 的手动路径验证了取消、保存 Kruskal、转入课程及清除。未实际拍摄、调用外部文档提供方选图、拒绝系统授权或走完真实图片编辑保存。

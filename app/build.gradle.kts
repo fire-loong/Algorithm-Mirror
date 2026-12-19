@@ -10,6 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.algorithmmirror"
+        testInstrumentationRunner = "com.algorithmmirror.PaperInstrumentation"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
@@ -48,6 +49,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(files("libs/tesseract4android-4.9.0.aar"))
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))
     constraints {
         implementation("androidx.core:core-ktx:1.15.0") {
