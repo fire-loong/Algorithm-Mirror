@@ -4,11 +4,16 @@ import hmac
 import json
 import tempfile
 import unittest
+from contextlib import contextmanager
+from http.client import HTTPConnection
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
 from server import model_gateway
+from server.health import HealthHandler
 from server.model_gateway import GatewayError, ModelConfig, Window, load_config
 
 
@@ -135,6 +140,26 @@ class GatewayTest(unittest.TestCase):
         post.assert_not_called()
 
     @patch.object(model_gateway, "_post")
+    def test_ocr_default_prefers_hunyuan_for_chinese_problem_text(self, post):
+        post.return_value = _chat("拓扑排序")
+        config = _config(ocr_models=("xopdeepseekocr", "xoppaddleocrv16", "xophunyuanocr"))
+        with patch.object(model_gateway, "load_config", return_value=config):
+            result = model_gateway.ocr({"image": base64.b64encode(b"x").decode()})
+        self.assertEqual(result["model"], "xophunyuanocr")
+        self.assertEqual(post.call_args.args[2]["model"], "xophunyuanocr")
+
+    @patch.object(model_gateway, "_post")
+    def test_ocr_rejects_truncated_or_long_provider_output(self, post):
+        post.return_value = {"choices": [{"finish_reason": "length", "message": {"content": "半截"}}]}
+        with self.assertRaises(GatewayError) as truncated:
+            model_gateway.ocr({"image": base64.b64encode(b"x").decode()})
+        self.assertEqual((truncated.exception.status, truncated.exception.code), (502, "provider_truncated"))
+        post.return_value = _chat("字" * 20_001)
+        with self.assertRaises(GatewayError) as long:
+            model_gateway.ocr({"image": base64.b64encode(b"x").decode()})
+        self.assertEqual(long.exception.code, "provider_result_too_long")
+
+    @patch.object(model_gateway, "_post")
     def test_explain_uses_lesson_allowlist_and_validates_shape(self, post):
         post.return_value = _chat('{"explanation":"闭区间只剩一个位置时仍要比较。","hint":"检查 left 与 right 是否相等。"}')
         result = model_gateway.explain({
@@ -241,6 +266,68 @@ class ImageChannelTest(unittest.TestCase):
         self.assertTrue(window.allow())
         self.assertTrue(window.allow())
         self.assertFalse(window.allow())
+
+
+class _ProviderHandler(BaseHTTPRequestHandler):
+    captured = {}
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        raw = self.rfile.read(length)
+        type(self).captured = {
+            "path": self.path, "auth": self.headers.get("Authorization"), "body": json.loads(raw),
+        }
+        reply = json.dumps({
+            "choices": [{"finish_reason": "stop", "message": {"content": "拓扑排序\nif (left <= right)"}}],
+        }).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(reply)))
+        self.end_headers()
+        self.wfile.write(reply)
+
+    def log_message(self, format: str, *args) -> None:
+        pass
+
+
+@contextmanager
+def _running(handler):
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        try:
+            yield server
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+class GatewayHttpEndToEndTest(unittest.TestCase):
+    def test_ocr_route_reaches_mock_provider_with_isolated_bearer(self):
+        _ProviderHandler.captured = {}
+        with _running(_ProviderHandler) as provider:
+            config = _config(base_url=f"http://127.0.0.1:{provider.server_address[1]}")
+            with patch.object(model_gateway, "load_config", return_value=config), \
+                    patch.object(model_gateway, "_AI_WINDOW", Window(1_000)), \
+                    patch.object(model_gateway, "_OCR_SLOTS", model_gateway.BoundedSemaphore(2)), \
+                    _running(HealthHandler) as gateway:
+                connection = HTTPConnection(*gateway.server_address, timeout=5)
+                try:
+                    payload = json.dumps({"image": base64.b64encode(b"jpeg-bytes").decode()})
+                    connection.request("POST", "/ai/ocr", payload, {"Content-Type": "application/json"})
+                    response = connection.getresponse()
+                    data = json.load(response)
+                finally:
+                    connection.close()
+        self.assertEqual(response.status, 200)
+        self.assertEqual(data["text"], "拓扑排序\nif (left <= right)")
+        captured = _ProviderHandler.captured
+        self.assertEqual(captured["path"], "/chat/completions")
+        self.assertEqual(captured["auth"], "Bearer maas-fixture")
+        self.assertTrue(captured["body"]["messages"][0]["content"][0]["image_url"]["url"]
+                        .startswith("data:image/jpeg;base64,"))
+        self.assertNotIn("maas-fixture", json.dumps(data))
+        self.assertNotIn("image-key-fixture", json.dumps(data))
 
 
 if __name__ == "__main__":

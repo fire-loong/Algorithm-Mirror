@@ -6,7 +6,7 @@
 | --- | --- |
 | Chat · `spark-x2.6`、`spark-x2.6-4b`、`spark-x2.6-1.7b` | HTTP 200，均输出了预期的算术 JSON。 |
 | Chat 图片 · `spark-x2.6` | HTTP 200。开启思考的请求达到输出上限，关闭思考后正常结束，未识别测试图左上角红色。 |
-| OCR · `xopdeepseekocr`、`xoppaddleocrv16`、`xophunyuanocr` | HTTP 200，均读出测试图中的 `MIRROR 2026`。 |
+| OCR · `xopdeepseekocr`、`xoppaddleocrv16`、`xophunyuanocr` | HTTP 200，均读出测试图中的 `MIRROR 2026`。2026-12-19 经本地网关对中文合成题面复测：`xophunyuanocr` 内容最完整，选为默认；`xoppaddleocrv16` 可用；`xopdeepseekocr` 出现多余说明与符号误读，详见[识别记录](ocr-evaluation.md)。 |
 | Embedding · `xop3qwen8bembedding` | HTTP 200，产生 768 维数值向量。 |
 | Rerank · `xop3qwen8breranker` | HTTP 200，按相关性分数排序后，二分查找文档位于第一。 |
 | 图像理解 WebSocket · `imagev3` | 两次握手均返回 HTTP 401，错误为签名不匹配。服务端时间与本机的差约 1 秒。资源包 QPS 为 2，剩余 1,995,945 tokens，有效期至 2027-06-06。 |

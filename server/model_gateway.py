@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MAAS_DEFAULT_URL = "https://maas-api.cn-huabei-1.xf-yun.com/v2"
 IMAGE_DEFAULT_URL = "wss://spark-api.cn-huabei-1.xf-yun.com/v2.1/image"
 CHAT_MODELS = ("spark-x2.6", "spark-x2.6-4b", "spark-x2.6-1.7b")
-OCR_MODELS = ("xopdeepseekocr", "xoppaddleocrv16", "xophunyuanocr")
+OCR_MODELS = ("xophunyuanocr", "xoppaddleocrv16", "xopdeepseekocr")
+OCR_PREFERENCE = ("xophunyuanocr", "xoppaddleocrv16", "xopdeepseekocr")
 EMBEDDING_MODELS = ("xop3qwen8bembedding",)
 RERANK_MODELS = ("xop3qwen8breranker",)
 
@@ -275,6 +276,11 @@ def _ready(config: ModelConfig) -> None:
         raise GatewayError(503, "model_unconfigured")
 
 
+def _default_ocr(config: ModelConfig) -> str:
+    """按中文算法题实测质量排序，而不是沿用配置文件里的枚举顺序。"""
+    return next((model for model in OCR_PREFERENCE if model in config.ocr_models), config.ocr_models[0])
+
+
 def ocr(payload: dict) -> dict:
     _fields(payload, {"image": str}, allow_model=True)
     encoded = payload["image"].strip()
@@ -286,7 +292,7 @@ def ocr(payload: dict) -> dict:
         raise GatewayError(413 if raw else 400, "invalid_image")
     config = load_config()
     _ready(config)
-    model = payload.get("model") or config.ocr_models[0]
+    model = payload.get("model") or _default_ocr(config)
     if model not in config.ocr_models:
         raise GatewayError(400, "unsupported_model")
     _guard(_AI_WINDOW)
@@ -302,6 +308,10 @@ def ocr(payload: dict) -> dict:
         })
     finally:
         _OCR_SLOTS.release()
+    choices = data.get("choices")
+    if (isinstance(choices, list) and choices and isinstance(choices[0], dict)
+            and choices[0].get("finish_reason") == "length"):
+        raise GatewayError(502, "provider_truncated")
     text = _content(data)
     if len(text) > OCR_TEXT_CHARS:
         raise GatewayError(502, "provider_result_too_long")

@@ -30,9 +30,9 @@
 | `spark-x2.6` | 文本、视觉 | 个性化讲解、错因改写、图片题面辅助理解 | 文本 HTTP 200；视觉 HTTP 200，但测试图颜色未识别，需换样例复测 |
 | `spark-x2.6-4b` | 文本 | 低延迟候选，与标准型号对比 | 文本 HTTP 200 |
 | `spark-x2.6-1.7b` | 文本 | 更低成本候选，与标准型号对比 | 文本 HTTP 200 |
-| `xopdeepseekocr` | OCR | 印刷题面、伪代码、C++ 转写候选 | HTTP 200，合成图标记识别通过 |
-| `xoppaddleocrv16` | OCR | 与上一模型同条件对比 | HTTP 200，合成图标记识别通过 |
-| `xophunyuanocr` | OCR | 与上一模型同条件对比 | HTTP 200，合成图标记识别通过 |
+| `xopdeepseekocr` | OCR | 印刷题面、伪代码、C++ 转写候选 | HTTP 200；中文题面联调出现多余说明与符号误读，暂不作默认 |
+| `xoppaddleocrv16` | OCR | 与上一模型同条件对比 | HTTP 200；中文题面内容完整，公式带 LaTeX 转义 |
+| `xophunyuanocr` | OCR | 中文题面默认模型 | HTTP 200；标题、约束、代码与复杂度完整，选为默认 |
 | `xop3qwen8bembedding` | 向量 | 题面到 16 门课程的候选检索 | HTTP 200，768 维 |
 | `xop3qwen8breranker` | 重排 | 对向量 / 关键词候选排序 | HTTP 200，相关文档排第一 |
 
