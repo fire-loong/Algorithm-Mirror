@@ -48,4 +48,4 @@ V2352A，Android 16，1260×2800。保留已有安装与数据，使用包名隔
 | Trial 0.1.0-trial | 39,905,010 | `0dd5b7ff8d0a5e0492fa25f6dfcddc315d6691273a1d201bf2bab199516e66e0` |
 
 - 两版签名、ZIP、16 课来源与许可字段、审核标记、模型和许可文件检查通过。引擎打包 arm64-v8a、armeabi-v7a、x86、x86_64。两版各 80/80 JVM 测试，Lint 各 0 错误和 1 条 Kotlin 版本提示。Visual Studio x64 环境执行 `python -X utf8 -m unittest discover -s tests -v`，42 项通过，2 项在线模型测试未启用。
-- 审阅清单、文件授权和草稿路径。FileProvider 未导出，仅暴露相机缓存目录。两版有通知、开机广播及各自应用内动态接收器权限，未要求相机或媒体库权限。Debug 含 INTERNET 与本地网络配置，Trial 均无且不可调试。通知默认关闭，清除题面与清除课程进度分开操作。
+- 审阅清单、文件授权和草稿路径。FileProvider 未导出，仅暴露相机缓存目录。两版有通知、开机广播及各自应用内动态接收器权限，未要求相机或媒体库权限。当前 Debug 与 Trial 都声明 INTERNET；Debug 额外带本地明文网络配置，Trial 不允许明文流量且不可调试。通知默认关闭，清除题面与清除课程进度分开操作。
