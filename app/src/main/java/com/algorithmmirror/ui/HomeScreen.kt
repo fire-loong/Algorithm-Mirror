@@ -52,7 +52,7 @@ internal fun HomeScreen(
             Text("算法镜", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             if (BuildConfig.LOCAL_TRIAL) {
                 Text(
-                    "离线试用。微课进度和练习记录保存在此设备。",
+                    "核心课程离线可用，云端识别与讲解需联网并逐次确认。",
                     style = MaterialTheme.typography.bodyMedium,
                     color = SecondaryText,
                 )
@@ -76,7 +76,7 @@ internal fun HomeScreen(
                 EntryCard("课程目录", "微课与完整实验", onCatalog)
             }
             if (recommendation != null) RecommendationDetails(recommendation, onDisableSuggestions)
-            EntryCard("本机题面", "拍照、图片或 PDF 离线识别与校对", onProblem)
+            EntryCard("本机题面", "拍照、图片或 PDF，经确认后云端识别与校对", onProblem)
             Text("实验与训练", style = MaterialTheme.typography.titleMedium)
             WorkPanel {
                 Text(binaryResumeLabel, style = MaterialTheme.typography.bodyMedium, color = SecondaryText)

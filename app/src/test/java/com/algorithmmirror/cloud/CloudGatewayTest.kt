@@ -44,6 +44,8 @@ class CloudGatewayTest {
         val failure = assertThrows(CloudException::class.java) { CloudGateway.ocr("aGVsbG8=") }
         assertEquals("rate_limited", failure.code)
         assertEquals("云端请求较多，请稍后重试或手动录入。", cloudNotice(failure.code))
+        assertEquals("云端请求较多，请稍后重试。", cloudExplainNotice(failure.code))
+        assertEquals("无法连接云端讲解，请检查网络后重试。", cloudExplainNotice("network"))
     }
 
     @Test

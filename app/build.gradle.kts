@@ -5,6 +5,7 @@ plugins {
 }
 
 val cloudBaseUrl = (project.findProperty("cloudBaseUrl") as String?) ?: "http://127.0.0.1:8000"
+val verificationSuffix = project.findProperty("verificationSuffix") as String?
 
 android {
     namespace = "com.algorithmmirror"
@@ -21,9 +22,12 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            verificationSuffix?.let { applicationIdSuffix = it }
+        }
         create("trial") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".trial"
+            applicationIdSuffix = ".trial" + verificationSuffix.orEmpty()
             versionNameSuffix = "-trial"
             signingConfig = signingConfigs.getByName("debug")
             vcsInfo.include = false

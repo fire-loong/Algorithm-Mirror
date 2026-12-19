@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.algorithmmirror.cloud.CloudException
 import com.algorithmmirror.cloud.CloudExplanation
 import com.algorithmmirror.cloud.CloudGateway
-import com.algorithmmirror.cloud.cloudNotice
+import com.algorithmmirror.cloud.cloudExplainNotice
 import com.algorithmmirror.experiment.CourseAttempt
 import com.algorithmmirror.experiment.CourseLesson
 import com.algorithmmirror.experiment.explanationDraft
@@ -52,7 +52,7 @@ internal fun CloudExplainPanel(lesson: CourseLesson, attempt: CourseAttempt) {
                     )
                 }
             } catch (failure: CloudException) {
-                error = cloudNotice(failure.code)
+                error = cloudExplainNotice(failure.code)
             } catch (_: Exception) {
                 error = "云端讲解暂不可用，可继续按本地提示核对。"
             } finally {

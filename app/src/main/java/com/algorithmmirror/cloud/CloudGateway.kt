@@ -122,3 +122,10 @@ internal fun cloudNotice(code: String): String = when (code) {
     "provider_result_too_long" -> "识别内容过长，请缩小选区后重试。"
     else -> "云端识别失败，可调整裁剪或手动录入。"
 }
+
+internal fun cloudExplainNotice(code: String): String = when (code) {
+    "model_unconfigured" -> "服务端尚未配置云端模型，可继续按本地提示核对。"
+    "rate_limited", "busy" -> "云端请求较多，请稍后重试。"
+    "provider_timeout", "network" -> "无法连接云端讲解，请检查网络后重试。"
+    else -> "云端讲解暂不可用，可继续按本地提示核对。"
+}

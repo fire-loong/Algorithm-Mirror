@@ -10,11 +10,13 @@
 - Android 移除 Tesseract4Android、`chi_sim` / `eng` 模型、许可证资产与本地识别入口；题面改为裁剪后逐次确认上传云端 OCR，失败、拒绝或断网时手动录入。Debug 与 Trial 都声明 INTERNET，Trial 不配置明文流量。
 - 微课检查题答错后可请求 `/ai/explain`：只发送课程编号、检查题、所选选项和本地判定，返回「解释 + 提示」并标注 AI 仅供参考；判分、答案与复习仍由本地代码决定。学员可取消、重试或换一条。
 
-本轮实测：JDK 21、本地 SDK 35，Debug / Trial 各 92 项 JVM 测试通过，Lint 各 0 错误、1 条已有 Kotlin 版本提示。`tools/verify_mobile.py` 通过，确认包内无 `libtesseract.so`、`traineddata` 或 `/ocr/` 资源；Debug SHA-256 `8caeb62619b974ed592a2e23eab50a7bcf53d6da9dbfb983678880471dc905bc`（42,697,933 字节），Trial `6d0ed75834aeb6d2a2203102027272d25b7f50b7a1cfd7a50d464e7451a542ef`（7,258,722 字节，移除模型后显著缩小）。Python 全量 63 项、11 项跳过，包含网关到 Mock Provider 的 HTTP 端到端测试。
+本轮实测：JDK 21、本地 SDK 35，Debug / Trial 各 92 项 JVM 测试通过，Lint 各 0 错误、1 条已有 Kotlin 版本提示。`tools/verify_mobile.py` 通过，确认包内无 `libtesseract.so`、`traineddata` 或 `/ocr/` 资源；正式 Debug SHA-256 `98c60609b3d2677b80387625892271b37bdc1cc2d6e04378109d0c7f461dd2af`（9,946,789 字节），Trial `be43cbe317d436801f76e13978d2e8b7a0ce14faf40254c3125929279f7f1e1b`（7,258,722 字节）。Python 全量 63 项、11 项跳过，包含网关到 Mock Provider 的 HTTP 端到端测试。
 
-另经本地网关对真实 MaaS 完成一次中文合成题面 OCR 联调：`xophunyuanocr` 内容最完整，`xoppaddleocrv16` 可用，`xopdeepseekocr` 出现多余说明与符号误读。默认模型已切到 `xophunyuanocr`，记录见[识别记录](ocr-evaluation.md)。单张样本不代表准确率。
+2026-12-19 已在 V2352A / Android 16 完成[云端迁移真机验收](device-cloud-acceptance.md)：核心算法、16 课目录、代表性微课、图片 / PDF / 相机、OCR 校对保存与课程跳转、错答讲解、网关失败降级、Trial 明文拦截、320 dp / 1.5 倍字体 / 横竖屏和性能均通过，阻断级问题为 0。真机发现的讲解断网文案和首页离线描述已修复并复测。
 
-尚未验证：真实相机 / 系统选图全流程、多场景真实题面基准、断网与限流下的设备回归、图像 WebSocket（仍为 401 签名不匹配）。不能把这些写成已通过。学生试用人数保持 0。
+另经本地网关对真实 MaaS 完成中文合成题面 OCR 联调：`xophunyuanocr` 内容最完整，`xoppaddleocrv16` 可用，`xopdeepseekocr` 出现多余说明与符号误读。默认模型为 `xophunyuanocr`，记录见[识别记录](ocr-evaluation.md)。样本不代表准确率，识别结果仍需校对。
+
+尚未验证：其他品牌 / Android 版本、多场景真实题面准确率基准、图像 WebSocket（仍为 401 签名不匹配）。学生试用人数保持 0。
 
 ## 本轮独立复核
 
