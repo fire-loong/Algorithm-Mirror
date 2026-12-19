@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -28,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import com.algorithmmirror.experiment.CourseLesson
 import com.algorithmmirror.experiment.ReviewProgress
 import com.algorithmmirror.experiment.ReviewRating
+import com.algorithmmirror.experiment.ReviewReminder
+import com.algorithmmirror.requestReviewWidget
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -44,12 +47,22 @@ internal fun ReviewScreen(
     progress: ReviewProgress,
     today: Int,
     result: String?,
+    reminder: ReviewReminder,
+    notificationsAvailable: Boolean,
+    permissionDenied: Boolean,
+    onEnableReminder: () -> Unit,
+    onDisableReminder: () -> Unit,
+    onPauseReminder: () -> Unit,
+    onResumeReminder: () -> Unit,
+    onNotificationSettings: () -> Unit,
     onLesson: (CourseLesson) -> Unit,
     onSuggestions: (Boolean) -> Unit,
     onClear: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
     var confirming by rememberSaveable { mutableStateOf(false) }
+    var showWidgetInstructions by rememberSaveable { mutableStateOf(false) }
     val due = progress.due(lessons, today)
     val upcoming = lessons.mapNotNull { lesson ->
         val record = progress.records[lesson.id]?.takeIf { it.version == lesson.version && it.dueDay > today }
@@ -99,6 +112,33 @@ internal fun ReviewScreen(
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text("清除复习记录") }
         }
+        WorkPanel {
+            Text("复习提醒", style = MaterialTheme.typography.titleMedium)
+            Text("到期后每天最多一次。每天 9 点后检查，省电等设置可能延后提醒。", color = SecondaryText)
+            val blocked = !notificationsAvailable && (reminder.enabled || permissionDenied)
+            val status = when {
+                blocked -> "系统通知不可用，仍可查看今日复习。"
+                reminder.paused(today) -> "已暂停到明天。"
+                reminder.enabled -> "已开启。"
+                else -> "已关闭。"
+            }
+            Text(status, Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })
+            if (reminder.enabled) {
+                if (reminder.paused(today)) {
+                    ReminderButton("恢复提醒", onResumeReminder)
+                } else if (!blocked) {
+                    ReminderButton("暂停到明天", onPauseReminder)
+                }
+                ReminderButton("关闭复习提醒", onDisableReminder)
+            } else {
+                ReminderButton("开启复习提醒", onEnableReminder)
+            }
+            if (blocked) ReminderButton("打开系统通知设置", onNotificationSettings)
+        }
+        WorkPanel {
+            ReminderButton("添加待学小组件") { showWidgetInstructions = !requestReviewWidget(context) }
+            if (showWidgetInstructions) Text("在桌面的组件列表中选择「算法镜 · 待学」。", color = SecondaryText)
+        }
     }
 
     if (confirming) {
@@ -114,6 +154,11 @@ internal fun ReviewScreen(
             dismissButton = { TextButton(onClick = { confirming = false }) { Text("取消") } },
         )
     }
+}
+
+@Composable
+private fun ReminderButton(label: String, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(label) }
 }
 
 @Composable

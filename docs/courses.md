@@ -47,4 +47,11 @@ DFS 与树遍历也提供回放和轨迹滑块，递归栈与已访问顺序分�
 
 在支持应用快捷方式的 Android 7.1 或更新设备上，首次打开应用后，在桌面或启动器的应用列表中长按算法镜图标，可直达「继续学习」或「今日复习」。两种安装包各自打开自己的页面和本机记录。[Android 快捷方式](https://developer.android.com/develop/ui/compose/system/shortcuts/managing-shortcuts)
 
+## 复习提醒与桌面小组件
+
+- 在「今日复习」点「开启复习提醒」。Android 13 及以上会在需要授权时弹出系统询问；拒绝后可继续在应用内复习，也可在系统通知设置中授权。提醒每天于本地 9 点后检查，最多通知一次。系统省电、后台限制和强制停止会影响实际时间。通知只提示有到期复习，点按打开今日复习。[Android 通知权限](https://developer.android.com/develop/ui/compose/notifications/notification-permission) · [Android 后台任务周期](https://developer.android.com/reference/android/app/job/JobInfo.Builder#setPeriodic(long))
+- 「暂停到明天」会撤下当前提醒，次日 9 点后恢复自动检查。可以手动提前恢复。选择「关闭复习提醒」后可重新开启。「每日建议」独立控制首页内容。
+- 点「添加待学小组件」并在启动器中确认，或在桌面组件列表中找到所属安装包的「算法镜 · 待学」。组件只显示到期数量或空状态，点按进入同一安装包的今日复习。作答、自评和清除复习记录后会立即刷新组件；跨日变化由系统后台检查或打开应用时更新。[Android 桌面小组件](https://developer.android.com/develop/ui/views/appwidgets)
+- 清除复习记录后，当前提醒被撤下，组件显示空状态。再次添加复习记录后按原提醒设置检查。「竞赛训练 → 删除学习数据」也会重置提醒设置。Debug 和 Trial 各自保存记录和提醒设置。
+
 [真机验收步骤](android-verification.md) · [开发结果](development-log.md)

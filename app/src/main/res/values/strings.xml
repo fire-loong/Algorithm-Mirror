@@ -3,4 +3,10 @@
     <string name="app_name">算法镜</string>
     <string name="shortcut_continue">继续学习</string>
     <string name="shortcut_review">今日复习</string>
+    <string name="review_widget_label">算法镜 · 待学</string>
+    <string name="review_widget_empty">今日暂无到期复习</string>
+    <string name="review_widget_due">到期复习 · %1$d 项</string>
+    <string name="review_notification_channel">复习提醒</string>
+    <string name="review_notification_title">今天有到期复习</string>
+    <string name="review_notification_open">点按打开今日复习。</string>
 </resources>

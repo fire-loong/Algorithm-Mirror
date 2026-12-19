@@ -77,6 +77,25 @@ internal class LearningStore(context: Context) {
         preferences.edit().putString("review", encodeReview(progress)).apply()
     }
 
+    fun reminder(): ReviewReminder = ReviewReminder(
+        preferences.getBoolean("review_reminder_enabled", false),
+        preferences.getInt("review_reminder_pause", Int.MIN_VALUE).takeUnless { it == Int.MIN_VALUE },
+    )
+
+    fun saveReminder(reminder: ReviewReminder) {
+        val edit = preferences.edit().putBoolean("review_reminder_enabled", reminder.enabled)
+        val resume = reminder.pausedUntilDay
+        if (resume == null) edit.remove("review_reminder_pause") else edit.putInt("review_reminder_pause", resume)
+        edit.apply()
+    }
+
+    fun lastReviewNotification(): Int? =
+        preferences.getInt("review_reminder_last", Int.MIN_VALUE).takeUnless { it == Int.MIN_VALUE }
+
+    fun markReviewNotification(day: Int) {
+        preferences.edit().putInt("review_reminder_last", day).apply()
+    }
+
     fun saveCourseAnswer(course: CourseProgress, review: ReviewProgress) {
         preferences.edit().putString("courses", encodeCourse(course)).putString("review", encodeReview(review)).apply()
     }

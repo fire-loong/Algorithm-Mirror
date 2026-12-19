@@ -1,12 +1,17 @@
 package com.algorithmmirror
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -34,6 +39,7 @@ import com.algorithmmirror.experiment.LearningStore
 import com.algorithmmirror.experiment.LoopCondition
 import com.algorithmmirror.experiment.Replay
 import com.algorithmmirror.experiment.ReviewProgress
+import com.algorithmmirror.experiment.ReviewReminder
 import com.algorithmmirror.experiment.evaluateExamples
 import com.algorithmmirror.experiment.loadCourseLessons
 import com.algorithmmirror.experiment.localReviewDay
@@ -55,6 +61,7 @@ import com.algorithmmirror.ui.reviewDate
 class MainActivity : ComponentActivity() {
     private var shortcut by mutableStateOf<StudyShortcut?>(null)
     private var reviewDay by mutableIntStateOf(localReviewDay())
+    private var notificationsAvailable by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,7 +70,12 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.rgb(11, 17, 26)),
         )
-        setContent { MirrorTheme { MirrorApp(shortcut, reviewDay, onShortcutHandled = { shortcut = null }) } }
+        setContent {
+            MirrorTheme {
+                MirrorApp(shortcut, reviewDay, notificationsAvailable, onShortcutHandled = { shortcut = null },
+                    refreshNotificationAccess = { notificationsAvailable = reviewNotificationsAvailable(this) })
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -74,6 +86,8 @@ class MainActivity : ComponentActivity() {
     override fun onPostResume() {
         super.onPostResume()
         reviewDay = localReviewDay()
+        notificationsAvailable = reviewNotificationsAvailable(this)
+        syncStudySurfaces(this)
         publishStudyShortcuts(this)
     }
 }
@@ -86,14 +100,23 @@ private enum class Entry(val label: String) {
 private enum class TrainingPage { MENU, PRACTICE, INTERVIEW }
 
 @Composable
-private fun MirrorApp(shortcut: StudyShortcut?, dayAtResume: Int, onShortcutHandled: () -> Unit) {
-    val application = LocalContext.current.applicationContext
+private fun MirrorApp(
+    shortcut: StudyShortcut?,
+    dayAtResume: Int,
+    notificationsAvailable: Boolean,
+    onShortcutHandled: () -> Unit,
+    refreshNotificationAccess: () -> Unit,
+) {
+    val context = LocalContext.current
+    val application = context.applicationContext
     val learning = remember(application) { LearningStore(application) }
     val lessons = remember(application) { loadCourseLessons(application.assets) }
     var courseProgress by remember(learning) { mutableStateOf(learning.course(lessons)) }
     val savedReview = remember(learning) { learning.review(lessons) }
     var day by remember(dayAtResume) { mutableIntStateOf(dayAtResume) }
     var review by remember(learning) { mutableStateOf(savedReview ?: ReviewProgress.fromCourses(lessons, courseProgress, day)) }
+    var reminder by remember(learning) { mutableStateOf(learning.reminder()) }
+    var permissionDenied by rememberSaveable { mutableStateOf(false) }
     var trainingAnswers by remember { mutableStateOf(learning.trainingAnswers()) }
     var interview by remember { mutableStateOf(learning.interview()) }
     var binary by remember { mutableStateOf(learning.binary()) }
@@ -149,6 +172,31 @@ private fun MirrorApp(shortcut: StudyShortcut?, dayAtResume: Int, onShortcutHand
     fun updateReview(next: ReviewProgress) {
         review = next
         learning.saveReview(next)
+        syncStudySurfaces(application)
+    }
+
+    fun updateReminder(next: ReviewReminder) {
+        reminder = next
+        learning.saveReminder(next)
+        syncStudySurfaces(application, deliverReminder = next.enabled)
+    }
+
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        refreshNotificationAccess()
+        permissionDenied = !granted
+        if (granted) updateReminder(ReviewReminder(enabled = true))
+    }
+
+    fun enableReminder() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else if (reviewNotificationsAvailable(context)) {
+            permissionDenied = false
+            updateReminder(ReviewReminder(enabled = true))
+        } else {
+            context.startActivity(reviewNotificationSettings(context))
+        }
     }
 
     fun openReview() {
@@ -158,7 +206,7 @@ private fun MirrorApp(shortcut: StudyShortcut?, dayAtResume: Int, onShortcutHand
     }
 
     LaunchedEffect(learning) {
-        if (savedReview == null) learning.saveReview(review)
+        if (savedReview == null) updateReview(review)
     }
 
     LaunchedEffect(shortcut) {
@@ -215,6 +263,7 @@ private fun MirrorApp(shortcut: StudyShortcut?, dayAtResume: Int, onShortcutHand
                         courseProgress = courseProgress.update(activeLesson, answered)
                         review = review.queueAnswer(activeLesson, choice, day)
                         learning.saveCourseAnswer(courseProgress, review)
+                        syncStudySurfaces(application)
                     },
                     onExperiment = ::openExperiment,
                     onBack = { lessonId = null },
@@ -245,6 +294,15 @@ private fun MirrorApp(shortcut: StudyShortcut?, dayAtResume: Int, onShortcutHand
             } else if (reviewOpen) {
                 ReviewScreen(
                     lessons = lessons, progress = review, today = day, result = reviewResult,
+                    reminder = reminder, notificationsAvailable = notificationsAvailable,
+                    permissionDenied = permissionDenied, onEnableReminder = ::enableReminder,
+                    onDisableReminder = { updateReminder(ReviewReminder()) },
+                    onPauseReminder = {
+                        day = localReviewDay()
+                        updateReminder(reminder.copy(pausedUntilDay = day + 1))
+                    },
+                    onResumeReminder = { updateReminder(reminder.copy(pausedUntilDay = null)) },
+                    onNotificationSettings = { context.startActivity(reviewNotificationSettings(context)) },
                     onLesson = {
                         day = localReviewDay()
                         reviewResult = null
@@ -282,7 +340,10 @@ private fun MirrorApp(shortcut: StudyShortcut?, dayAtResume: Int, onShortcutHand
                         testRun = null
                         courseProgress = CourseProgress()
                         review = ReviewProgress()
+                        reminder = ReviewReminder()
+                        permissionDenied = false
                         reviewResult = null
+                        syncStudySurfaces(application)
                     },
                 )
             } else if (entry == null && trainingPage == TrainingPage.PRACTICE) {

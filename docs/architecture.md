@@ -18,6 +18,8 @@ flowchart LR
 
 客户端缓存二分查找进度、微课进度、复习日期与自评、专项作答和面试文字。轨迹和测试证据来自内置样例。共享数据样例为 `shared/binary-verification-tasks.json`、`shared/interview-questions.json`、`shared/course-lessons.json` 与 `[5]`、目标 `5` 的边界用例。匿名试用包不声明网络权限，独立保存学习记录。研发版与匿名试用版的安装及实测配置见[工程验收](engineering-acceptance.md)。
 
+复习组件和通知从当前安装包的本机复习日期计算到期数量。作答、清除记录和恢复应用会刷新组件。存在复习计划且用户启用提醒或放置组件时，平台 `JobScheduler` 保留一个每小时检查任务，允许系统延期和跨重启恢复。通知设置与最近发送日保存在本机；系统权限和暂停状态在投递前重新检查。[Android JobScheduler](https://developer.android.com/reference/android/app/job/JobInfo.Builder)
+
 ## 二分查找规格
 
 - 输入为严格递增的 Int32 数组和 Int32 目标。输出为从零开始的命中下标，缺失时为 `-1`。

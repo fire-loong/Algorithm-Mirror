@@ -11,6 +11,14 @@ internal enum class ReviewRating(val label: String, val days: Int) {
 
 internal data class ReviewRecord(val version: Int, val dueDay: Int, val rating: ReviewRating? = null)
 
+internal data class ReviewReminder(val enabled: Boolean = false, val pausedUntilDay: Int? = null) {
+    fun paused(today: Int): Boolean = enabled && pausedUntilDay?.let { today < it } == true
+
+    fun shouldNotify(today: Int, hour: Int, dueCount: Int, lastNotifiedDay: Int?): Boolean =
+        enabled && !paused(today) && hour >= 9 && dueCount > 0 &&
+            (lastNotifiedDay == null || lastNotifiedDay < today)
+}
+
 internal data class ReviewProgress(
     val suggestionsEnabled: Boolean = true,
     val records: Map<String, ReviewRecord> = emptyMap(),
