@@ -59,9 +59,15 @@ internal fun SearchOrOrder(lesson: CourseLesson, attempt: CourseAttempt, save: (
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             for (left in listOf(true, false)) {
                                 Button(onClick = {
-                                    if (frame.moveLeftBoundary == left) save(attempt.moveThrough(lesson, id, step+1, steps.lastIndex))
-                                    else hint = if (left) "mid 已满足条件，不能丢掉它。让 hi 收到 mid，继续找更早的位置。"
+                                    if (frame.moveLeftBoundary == left) {
+                                        save(attempt.moveThrough(lesson, id, step+1, steps.lastIndex).copy(
+                                            evidence = attempt.evidence.solved(Difficulty.LEFT, Difficulty.RIGHT)))
+                                    } else {
+                                        save(attempt.copy(operation = id, evidence = attempt.evidence.miss(
+                                            if (left) Difficulty.LEFT else Difficulty.RIGHT)))
+                                        hint = if (left) "mid 已满足条件，不能丢掉它。让 hi 收到 mid，继续找更早的位置。"
                                         else "mid 太小，左侧也都太小。lo 应越过 mid。"
+                                    }
                                 }, modifier = Modifier.heightIn(min = StudyStyle.touch)) {
                                     Text(if (left) "lo = mid + 1" else "hi = mid")
                                 }
@@ -98,7 +104,9 @@ internal fun SearchOrOrder(lesson: CourseLesson, attempt: CourseAttempt, save: (
                                 modifier = Modifier.heightIn(min = StudyStyle.touch),
                                 onClick = {
                                     hint = state.errorFor(node)
-                                    if (hint == null) save(attempt.orderTap(node))
+                                    save(if (hint == null) attempt.orderTap(node).copy(
+                                        evidence = attempt.evidence.solved(Difficulty.DEPENDENCY))
+                                    else attempt.copy(operation = id, evidence = attempt.evidence.miss(Difficulty.DEPENDENCY)))
                                 }, label = { Text(if (node in state.output) "$node 已出" else "$node · 入度 $degree") })
                         }
                     }
@@ -109,7 +117,9 @@ internal fun SearchOrOrder(lesson: CourseLesson, attempt: CourseAttempt, save: (
                                 modifier = Modifier.heightIn(min = StudyStyle.touch),
                                 onClick = {
                                     hint = state.errorFor(edge)
-                                    if (hint == null) save(attempt.orderTap(-i-1))
+                                    save(if (hint == null) attempt.orderTap(-i-1).copy(
+                                        evidence = attempt.evidence.solved(Difficulty.EDGE))
+                                    else attempt.copy(operation = id, evidence = attempt.evidence.miss(Difficulty.EDGE)))
                                 }) { Text("${edge.first} → ${edge.second}" + if (edge in state.remaining) "" else " 已删") }
                         }
                     }

@@ -9,7 +9,7 @@ internal enum class ReviewRating(val label: String, val days: Int) {
     MASTERED("已掌握", 7),
 }
 
-internal data class ReviewRecord(val version: Int, val dueDay: Int, val rating: ReviewRating? = null)
+internal data class ReviewRecord(val version: Int, val dueDay: Int, val rating: ReviewRating? = null, val correct: Boolean? = null)
 
 internal data class ReviewReminder(val enabled: Boolean = false, val pausedUntilDay: Int? = null) {
     fun paused(today: Int): Boolean = enabled && pausedUntilDay?.let { today < it } == true
@@ -36,7 +36,7 @@ internal data class ReviewProgress(
 
     fun rate(lesson: CourseLesson, choice: String, rating: ReviewRating, today: Int): ReviewProgress {
         val interval = if (choice == lesson.answerId) rating.days else 1
-        return copy(records = records + (lesson.id to ReviewRecord(lesson.version, today + interval, rating)))
+        return copy(records = records + (lesson.id to ReviewRecord(lesson.version, today + interval, rating, choice == lesson.answerId)))
     }
 
     companion object {

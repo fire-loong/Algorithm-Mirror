@@ -93,10 +93,10 @@ class CourseLessonTest {
         val offsets = listOf(1, 3, 7)
         ReviewRating.entries.zip(offsets).forEach { (rating, days) ->
             val reviewed = ReviewProgress().rate(lesson, lesson.answerId, rating, today = 40)
-            assertEquals(ReviewRecord(lesson.version, 40 + days, rating), reviewed.records[lesson.id])
+            assertEquals(ReviewRecord(lesson.version, 40 + days, rating, true), reviewed.records[lesson.id])
             assertEquals(listOf(lesson), reviewed.due(listOf(lesson), today = 40 + days))
             val wrong = reviewed.rate(lesson, "wrong", rating, today = 48)
-            assertEquals(ReviewRecord(lesson.version, 49, rating), wrong.records[lesson.id])
+            assertEquals(ReviewRecord(lesson.version, 49, rating, false), wrong.records[lesson.id])
         }
     }
 

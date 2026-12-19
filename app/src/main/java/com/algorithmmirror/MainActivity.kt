@@ -32,6 +32,8 @@ import com.algorithmmirror.experiment.BinaryProgress
 import com.algorithmmirror.experiment.CourseExperiment
 import com.algorithmmirror.experiment.CourseLesson
 import com.algorithmmirror.experiment.CourseProgress
+import com.algorithmmirror.experiment.recommend
+import com.algorithmmirror.experiment.skillState
 import com.algorithmmirror.experiment.ExampleRun
 import com.algorithmmirror.experiment.GraphMethod
 import com.algorithmmirror.experiment.InterviewDraft
@@ -256,6 +258,7 @@ private fun MirrorApp(
                 CourseLessonScreen(
                     lesson = activeLesson,
                     attempt = courseProgress.attempt(activeLesson),
+                    skill = skillState(activeLesson, courseProgress, review, day),
                     onRelated = { kind -> openLesson(lessons.first { it.interaction == kind }) },
                     onAttempt = { updateCourse(courseProgress.update(activeLesson, it)) },
                     onAnswer = { choice ->
@@ -367,16 +370,28 @@ private fun MirrorApp(
                 )
             } else if (entry == null) {
                 val resume = courseProgress.continueWith(lessons)
-                val practice = if (review.suggestionsEnabled) courseProgress.nextPractice(lessons) else null
+                val suggestion = recommend(lessons, courseProgress, review, day)
+                val practice = suggestion?.lesson
                 val reviewSummary = if (review.suggestionsEnabled) "到期复习 · ${review.due(lessons, day).size} 项"
                     else "打开本机复习队列"
                 HomeScreen(
                     resumeLesson = resume.title,
-                    todayLesson = practice?.title,
+                    todayLesson = practice?.let { "${it.title} · ${it.estimatedMinutes} 分钟" },
+                    recommendation = suggestion,
+                    onDisableSuggestions = { updateReview(review.copy(suggestionsEnabled = false)) },
                     reviewSummary = reviewSummary,
                     binaryResumeLabel = "${binary.example.label} · 第 ${binary.replay.step + 1} 步",
                     onResume = { openLesson(resume) },
-                    onToday = { if (practice == null) catalogOpen = true else openLesson(practice) },
+                    onToday = {
+                        when {
+                            practice == null -> catalogOpen = true
+                            suggestion.due -> {
+                                openReview()
+                                reviewLessonId = practice.id
+                            }
+                            else -> openLesson(practice)
+                        }
+                    },
                     onReview = ::openReview,
                     onProblem = { context.startActivity(Intent(context, ProblemDraftActivity::class.java)) },
                     onCatalog = { catalogOpen = true },

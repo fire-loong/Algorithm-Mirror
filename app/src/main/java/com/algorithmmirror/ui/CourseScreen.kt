@@ -102,6 +102,7 @@ internal fun CourseLessonScreen(
     onAttempt: (CourseAttempt) -> Unit,
     onAnswer: (String) -> Unit,
     onRelated: (CourseInteraction) -> Unit,
+    skill: com.algorithmmirror.experiment.SkillState,
     onExperiment: (CourseExperiment) -> Unit,
     onBack: () -> Unit,
     backLabel: String,
@@ -109,6 +110,7 @@ internal fun CourseLessonScreen(
     androidx.compose.runtime.key(lesson.id) {
         LearningPage("微课", backLabel, onBack) {
             LessonBody(lesson, attempt, onAttempt, onAnswer, onRelated, onExperiment)
+            SkillPanel(lesson, attempt, skill, onAttempt)
         }
     }
 }
@@ -130,7 +132,11 @@ private fun LessonBody(
         Text(lesson.title, style = MaterialTheme.typography.titleLarge)
         Text(lesson.objective, style = StudyStyle.caption, color = StudyStyle.active)
         var expanded by rememberSaveable(lesson.id) { mutableStateOf(!heap && !links && !guided) }
-        TextButton(onClick = { expanded = !expanded }) {
+        TextButton(onClick = {
+            expanded = !expanded
+            if (expanded) onAttempt(attempt.copy(evidence = attempt.evidence.copy(
+                hints = (attempt.evidence.hints + 1).coerceAtMost(9999))))
+        }) {
             Text(if (expanded) "收起原理" else if (links || guided) "查看操作规则" else "看原理与下标公式")
         }
         if (expanded) {

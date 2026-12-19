@@ -53,6 +53,14 @@ internal class LearningStore(context: Context) {
                 record.optJSONArray("taps")?.let { items ->
                     if (items.length() > 32) emptyList() else List(items.length()) { items.optInt(it, Int.MAX_VALUE) }
                 }.orEmpty(),
+                record.optJSONObject("evidence")?.let { data ->
+                    val wrong = Difficulty.entries.mapNotNull { kind ->
+                        data.optInt(kind.name).takeIf { it in 1..9999 }?.let { kind to it }
+                    }.toMap()
+                    Evidence(wrong, data.optInt("hints").coerceIn(0,9999), data.optInt("corrections").coerceIn(0,9999),
+                        SkillState.entries.firstOrNull { it.name == data.opt("manual") && it != SkillState.NEW },
+                        wrong.keys.firstOrNull { it.name == data.opt("unresolved") })
+                } ?: Evidence(),
             ).checked(lesson)
         }.toMap()
         return CourseProgress((saved.opt("last") as? String)?.takeIf { it in attempts }, attempts)
@@ -75,6 +83,15 @@ internal class LearningStore(context: Context) {
                 .put("variant", attempt.variant)
                 .put("first_node", attempt.firstNode.takeUnless { it == 3 })
                 .put("second_node", attempt.secondNode.takeUnless { it == 4 })
+                .put("evidence", attempt.evidence.takeUnless { it == Evidence() }?.let { stats ->
+                    JSONObject().apply {
+                        stats.wrong.forEach { (kind, count) -> put(kind.name, count) }
+                        put("hints", stats.hints)
+                        put("corrections", stats.corrections)
+                        put("manual", stats.manual?.name)
+                        put("unresolved", stats.unresolved?.name)
+                    }
+                })
                 .put("taps", attempt.taps.takeIf { it.isNotEmpty() }?.let { JSONArray(it) })
                 .put("trace_step", attempt.traceStep))
         }
@@ -94,7 +111,7 @@ internal class LearningStore(context: Context) {
             if (record.opt("version") != lesson.version) return@mapNotNull null
             val dueDay = record.opt("due_day") as? Int ?: return@mapNotNull null
             val rating = ReviewRating.entries.firstOrNull { it.name == record.opt("rating") }
-            lesson.id to ReviewRecord(lesson.version, dueDay, rating)
+            lesson.id to ReviewRecord(lesson.version, dueDay, rating, record.opt("correct") as? Boolean)
         }.toMap()
         return ReviewProgress(saved.optBoolean("suggestions", true), valid)
     }
@@ -130,7 +147,7 @@ internal class LearningStore(context: Context) {
         val records = JSONObject()
         progress.records.forEach { (id, record) ->
             records.put(id, JSONObject().put("version", record.version)
-                .put("due_day", record.dueDay).put("rating", record.rating?.name))
+                .put("due_day", record.dueDay).put("rating", record.rating?.name).put("correct", record.correct))
         }
         return JSONObject().put("suggestions", progress.suggestionsEnabled).put("records", records).toString()
     }

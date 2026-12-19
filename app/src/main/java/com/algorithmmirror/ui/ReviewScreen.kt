@@ -106,7 +106,7 @@ internal fun ReviewScreen(
                     modifier = Modifier.semantics { contentDescription = "首页每日建议" },
                 )
             }
-            Text("首页显示到期数量和建议练习。", color = SecondaryText)
+            Text("按自评、到期日和错因推荐一课。关闭后隐藏首页推荐与到期数量，学习记录和复习仍可使用。", color = SecondaryText)
             TextButton(
                 onClick = { confirming = true }, enabled = progress.records.isNotEmpty(),
                 modifier = Modifier.heightIn(min = 48.dp),

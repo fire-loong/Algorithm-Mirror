@@ -12,6 +12,7 @@ internal data class CourseAttempt(
     val firstNode: Int = 3,
     val secondNode: Int = 4,
     val taps: List<Int> = emptyList(),
+    val evidence: Evidence = Evidence(),
 ) {
     fun canAnswer(lesson: CourseLesson): Boolean = lesson.interaction.requiredOperations.all { it.id in explored }
 
@@ -24,7 +25,9 @@ internal data class CourseAttempt(
 
     fun answer(lesson: CourseLesson, choice: String): CourseAttempt {
         require(canAnswer(lesson) && lesson.check.options.any { it.id == choice })
-        return copy(answer = choice, variant = if (choice == lesson.answerId) variant else null)
+        return copy(answer = choice,
+            evidence = if (choice == lesson.answerId) evidence.solved(Difficulty.CHECK) else evidence.miss(Difficulty.CHECK),
+            variant = if (choice == lesson.answerId) variant else null)
     }
 
     fun selectScenario(lesson: CourseLesson, choice: String): CourseAttempt {
@@ -55,8 +58,10 @@ internal data class CourseAttempt(
         val choice = operation ?: lesson.interaction.operations.first().id
         val frames = links(lesson).frames
         val expected = checkNotNull(frames[traceStep].question).joins
+        val issue = if (lesson.interaction == CourseInteraction.KRUSKAL) Difficulty.CYCLE else Difficulty.UNION
         return if (expected == join) moveThrough(lesson, choice, traceStep + 1, frames.lastIndex)
-        else copy(operation = choice, prediction = if (join) 1 else 0)
+            .copy(evidence = evidence.solved(issue))
+        else copy(operation = choice, prediction = if (join) 1 else 0, evidence = evidence.miss(issue))
     }
 
     fun checked(lesson: CourseLesson): CourseAttempt {

@@ -56,7 +56,10 @@ internal fun HeapExercise(lesson: CourseLesson, attempt: CourseAttempt, save: (C
         key(scenario, input) {
             LessonPlayback(step, frames.lastIndex, pauseHere = frame.predictChild != null, choose = {
                 frame.predictChild?.let { answer ->
-                    ChildChoices(frame.values, answer, attempt.prediction) { save(attempt.copy(prediction = it)) }
+                    ChildChoices(frame.values, answer, attempt.prediction) {
+                        save(attempt.copy(prediction = it, evidence = if (it == answer)
+                            attempt.evidence.solved(Difficulty.CHILD) else attempt.evidence.miss(Difficulty.CHILD)))
+                    }
                 }
             }) { save(attempt.moveThrough(lesson, scenario, it, frames.lastIndex)) }
         }

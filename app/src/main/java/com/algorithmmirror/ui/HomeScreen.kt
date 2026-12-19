@@ -28,6 +28,8 @@ internal fun HomeScreen(
     resumeLesson: String,
     todayLesson: String?,
     reviewSummary: String,
+    recommendation: com.algorithmmirror.experiment.Recommendation?,
+    onDisableSuggestions: () -> Unit,
     binaryResumeLabel: String,
     onResume: () -> Unit,
     onToday: () -> Unit,
@@ -73,6 +75,7 @@ internal fun HomeScreen(
                 EntryCard("今日练习", todayDescription, onToday)
                 EntryCard("课程目录", "微课与完整实验", onCatalog)
             }
+            if (recommendation != null) RecommendationDetails(recommendation, onDisableSuggestions)
             EntryCard("本机题面", "查看或编辑已确认的分享内容", onProblem)
             Text("实验与训练", style = MaterialTheme.typography.titleMedium)
             WorkPanel {
