@@ -60,6 +60,8 @@ python -m unittest discover -s tests -v
 
 本地服务同时是云端模型网关，提供 `/ai/ocr`、`/ai/explain`、`/ai/embedding`、`/ai/rerank` 与 `/ai/image`。模型参数优先读取项目根目录 `model.json`（已被版本库忽略），也可用 `MAAS_*` / `SPARK_IMAGE_*` 环境变量覆盖；MaaS Bearer 与星火图像 WebSocket 的 `appid` / `api_key` / `api_secret` 是两套独立认证。接口、QPS、额度、有效期和认证隔离见[云端模型接入与迁移任务书](docs/cloud-model-integration.md)。
 
+正式包用 `-PcloudBaseUrl=https://<你的网关>` 指定 HTTPS 网关；默认 `http://127.0.0.1:8000` 只用于本地 Debug 的 `adb reverse` 回环。Trial 不允许明文流量，配置为 `http://` 时会失败并走手动录入。
+
 本机 C++ 反例搜索需要 Windows MSVC x64 开发环境：
 
 ```powershell
