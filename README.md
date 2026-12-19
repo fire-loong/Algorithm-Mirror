@@ -4,6 +4,8 @@
 
 ## 当前状态
 
+[移动端评审与三分钟演示](docs/mobile-acceptance.md)汇总 16 课、推荐、离线识别、设备数据及验收缺口。[匿名试用单](docs/student-trial.md)已备好，尚无真实学生试用结果。
+
 六阶段续开发已落地：课程目录、复习与快捷方式、八门新增算法微课、可选通知与桌面小组件、文本与链接分享导入。在最小堆样板基础上新增并查集、Kruskal、lower_bound 和拓扑排序，目录共有 16 门离线微课。现支持本机拍照、图片及 PDF 单页识别，校对后可选择对应课程。
 
 当前功能、验证证据、限制及下一步见[当前项目状态](docs/current-status.md)。后续协作先读该文件，再按任务读取对应指南；无需默认通读完整开发历史。
@@ -42,6 +44,8 @@ if (Test-Path .local/sdk/platforms/android-35/android.jar) {
 }
 .\gradlew.bat --offline --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleTrial :app:testTrialUnitTest :app:lintTrial
 ```
+
+构建后执行 `python -X utf8 tools/verify_mobile.py`，使用 Android Build Tools 34.0.0 检查两个 APK 的签名、版本、权限、完整性、课程和识别资源，并读取刚生成的单测与 Lint 报告。更新版本、课包或模型时同步更新脚本基线。
 
 Debug APK 输出至 `app/build/outputs/apk/debug/app-debug.apk`，Trial APK 输出至 `app/build/outputs/apk/trial/app-trial.apk`。测试和 Lint 报告在 `app/build/reports/`。
 
