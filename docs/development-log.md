@@ -169,3 +169,12 @@
 - 在 V2352A（Android 16）覆盖安装两版并分别比对 APK 散列。真机没有本地服务转发。Debug 的隔离用例确认默认关闭、仅主动开启时出现权限询问、拒绝后仍可访问到期题。授权后投递通知，暂停后撤下通知及阻止投递，手动恢复后同日不重复发送。
 - 应用退到桌面后，使用 `adb shell cmd jobscheduler run -f com.algorithmmirror 6101` 触发已排程的后台任务，通知显示通用提示并可点开今日复习。在同一手机的标准 Android `AppWidgetHost` 中绑定 Debug 组件，实测 1 项到期、点按直达对应安装包、清除后显示空态。清除同时移除当前通知与后台任务，随后逐字节恢复 Debug 测试前的学习数据。
 - 移除临时测试宿主后，继续核对手动关闭提醒会撤销后台任务，冷启动后仍为关闭，随后再次恢复 Debug 原有学习数据。vivo 原生桌面的放置未实测成功，组件渲染、刷新与跳转以标准 Android 测试宿主的结果为准。跨重启恢复使用系统持久任务，本轮验收没有重启手机。
+
+## 23 · 分享导入与图片 OCR 评估（续开发第六阶段）
+
+- 在 `912b842` 上增加纯文本和链接分享接收。分享进入可编辑预览，确认后才保存为本机题面。保留换行、代码缩进和链接原文。每包保存一份题面，已有题面时确认替换，首页可回看、编辑或清除。空输入和超长文本会显示提示。[操作说明](courses.md#分享导入与本机题面)
+- 两版均通过合并清单检查。分享接收仅声明 `ACTION_SEND` 的 `text/plain` 和 `text/uri-list`，内部编辑 Activity 禁止导出。两版未增加权限，Trial 无互联网权限。链接保持为本机文本，分享入口不启动浏览器或读取文件。
+- Windows、JDK 21、SDK 35 和 Gradle 8.10.2 运行 `gradle.bat --offline --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleTrial :app:testTrialUnitTest :app:lintTrial` 成功。两版各通过 66 项 JVM 测试，新增 4 项覆盖文字与缩进、剪贴条目和链接、输入作用域及长度上限。两版 Lint 各 0 错误、1 条已有 Kotlin 版本提示。
+- APK 签名和内置课程资产校验通过。Debug SHA-256 为 `e243caf85ea14c03a420586d441aae184a796fc8736468bb694f83ee2bbee6b8`，Trial 为 `d976a8cb91b48c14701057a6c25c7abc9744c36f337122c68c43393e4c63c199`。
+- 评估对比系统照片选择器、内置中文 OCR、按需下载模型和已做基础接口验证的云端 OCR，列出代码、公式与低质量图片的验收样例。本阶段未集成识别引擎或上传图片。[图片 OCR 评估](ocr-evaluation.md)
+- 在 V2352A（Android 16）覆盖安装 Debug 与 Trial，核对安装散列，验收未设置本地服务转发。`adb shell cmd package query-activities` 核对两个包都接收两种文字 MIME，图片 MIME 不列出两个包。使用 `adb shell am start -a android.intent.action.SEND` 注入合成题面和链接，实测 Trial 的缩进、预览取消、编辑旋转、确认、冷启动恢复、替换确认、空输入、超长输入和清除。Debug 实测链接原样保留、记录与 Trial 隔离。测试题面已清除，设备旋转设置已恢复。[真机验收步骤](android-verification.md#文字与链接分享导入验收)

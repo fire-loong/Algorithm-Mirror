@@ -377,6 +377,7 @@ private fun MirrorApp(
                     onResume = { openLesson(resume) },
                     onToday = { if (practice == null) catalogOpen = true else openLesson(practice) },
                     onReview = ::openReview,
+                    onProblem = { context.startActivity(Intent(context, ProblemDraftActivity::class.java)) },
                     onCatalog = { catalogOpen = true },
                     onResumeBinary = ::resumeBinary,
                     onCourse = {

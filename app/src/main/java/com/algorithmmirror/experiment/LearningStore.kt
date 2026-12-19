@@ -9,6 +9,18 @@ internal class LearningStore(context: Context) {
     private val preferences = context.getSharedPreferences("learning_records", Context.MODE_PRIVATE)
     private val verificationTasks by lazy { loadVerificationTasks(context.assets) }
 
+    fun problemDraft(): String? = preferences.getString("confirmed_problem", null)
+        ?.takeIf { problemTextError(it) == null }
+
+    fun saveProblemDraft(text: String) {
+        require(problemTextError(text) == null)
+        preferences.edit().putString("confirmed_problem", text).apply()
+    }
+
+    fun clearProblemDraft() {
+        preferences.edit().remove("confirmed_problem").apply()
+    }
+
     fun trainingAnswers(): Map<String, String> {
         val answers = readObject("training") ?: return emptyMap()
         return checkedTrainingAnswers(answers.keys().asSequence().mapNotNull { id ->

@@ -20,6 +20,8 @@ flowchart LR
 
 复习组件和通知从当前安装包的本机复习日期计算到期数量。作答、清除记录和恢复应用会刷新组件。存在复习计划且用户启用提醒或放置组件时，平台 `JobScheduler` 保留一个每小时检查任务，允许系统延期和跨重启恢复。通知设置与最近发送日保存在本机；系统权限和暂停状态在投递前重新检查。[Android JobScheduler](https://developer.android.com/reference/android/app/job/JobInfo.Builder)
 
+分享接收 Activity 从 `ACTION_SEND` 只提取纯文字或 HTTP 链接的字面内容，再交给非导出的题面页。应用不读取分享中的文件 URI，也不打开链接。确认后的题面存入本机学习记录，Debug 和 Trial 各保留一份。未确认的编辑保留在当前页面内存中。[导入操作与清除](courses.md#分享导入与本机题面)
+
 ## 二分查找规格
 
 - 输入为严格递增的 Int32 数组和 Int32 目标。输出为从零开始的命中下标，缺失时为 `-1`。

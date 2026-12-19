@@ -34,6 +34,7 @@ internal fun HomeScreen(
     onToday: () -> Unit,
     onReview: () -> Unit,
     onCatalog: () -> Unit,
+    onProblem: () -> Unit,
     onResumeBinary: () -> Unit,
     onCourse: () -> Unit,
     onTraining: () -> Unit,
@@ -72,6 +73,7 @@ internal fun HomeScreen(
                 EntryCard("今日练习", todayDescription, onToday)
                 EntryCard("课程目录", "微课与完整实验", onCatalog)
             }
+            EntryCard("本机题面", "查看或编辑已确认的分享内容", onProblem)
             Text("实验与训练", style = MaterialTheme.typography.titleMedium)
             WorkPanel {
                 Text(binaryResumeLabel, style = MaterialTheme.typography.bodyMedium, color = SecondaryText)
