@@ -13,7 +13,7 @@
 | 测试文档 | [设备、响应时间、应用正文流量、内存以及异常复验](engineering-acceptance.md) · [C++ 判题与重放](cpp-verification.md) |
 | Beta 版 | `:app:assembleTrial` 生成匿名试用 APK，源代码归档从审核后的提交生成。[试用说明](student-trial.md) |
 | 展示和介绍 | [真机演示视频](demo/algorithm-mirror-demo.mp4) · [演示脚本与复现命令](demo.md) · [面试反馈](training.md) |
-| AI 辅助开发记录 | [任务书](../03_AI开发任务书.md) · [开发提示词](../05_GPT-6.2-Sol开发提示词.md) · [核验与修改记录](development-log.md) |
+| AI 辅助开发记录 | [AI 开发任务书](../03_AI开发任务书.md) · [六阶段交付状态](current-status.md) · [核验与修改记录](development-log.md) · Git 阶段提交历史 |
 
 ## 匿名评审核对
 
