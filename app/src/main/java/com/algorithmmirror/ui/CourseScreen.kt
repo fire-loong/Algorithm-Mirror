@@ -210,6 +210,7 @@ private fun LessonBody(
                 Text(if (completed) "作答正确 · 微课已完成" else "还需核对 · 可改选答案", color = if (completed) Mint else Amber)
                 if (completed) Text(lesson.check.basis, Modifier.padding(top = 4.dp))
             }
+            if (!completed) CloudExplainPanel(lesson, attempt)
         }
         if (heap && attempt.completed(lesson)) HeapVariant(attempt, onAttempt)
         if (attempt.operation != null) {

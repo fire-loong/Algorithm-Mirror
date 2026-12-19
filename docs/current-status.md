@@ -8,8 +8,9 @@
 
 - 服务端新增 `server/model_gateway.py`，提供 `/ai/ocr`、`/ai/explain`、`/ai/embedding`、`/ai/rerank`、`/ai/image`。MaaS Bearer 与星火图像 WebSocket 的三件套分属两套认证；配置优先读本地未跟踪的 `model.json`，可被环境变量覆盖。网关限制请求体、模型白名单、并发与 QPS，错误不返回 Provider 原文或密钥，正文不写日志。
 - Android 移除 Tesseract4Android、`chi_sim` / `eng` 模型、许可证资产与本地识别入口；题面改为裁剪后逐次确认上传云端 OCR，失败、拒绝或断网时手动录入。Debug 与 Trial 都声明 INTERNET，Trial 不配置明文流量。
+- 微课检查题答错后可请求 `/ai/explain`：只发送课程编号、检查题、所选选项和本地判定，返回「解释 + 提示」并标注 AI 仅供参考；判分、答案与复习仍由本地代码决定。学员可取消、重试或换一条。
 
-本轮实测：JDK 21、本地 SDK 35，Debug / Trial 各 90 项 JVM 测试通过，Lint 各 0 错误、1 条已有 Kotlin 版本提示。`tools/verify_mobile.py` 通过，确认包内无 `libtesseract.so`、`traineddata` 或 `/ocr/` 资源；Debug SHA-256 `3ce8988d6f1de7368dd2420fdd34708e7e510887e53070474267e3cff03a5836`（42,697,933 字节），Trial `5edd762ea855ddb8f0e5e16192cdc9063ddc9d3d4205e0fb57c981c7063b9db7`（7,242,338 字节，移除模型后显著缩小）。Python 全量 60 项、11 项跳过。
+本轮实测：JDK 21、本地 SDK 35，Debug / Trial 各 92 项 JVM 测试通过，Lint 各 0 错误、1 条已有 Kotlin 版本提示。`tools/verify_mobile.py` 通过，确认包内无 `libtesseract.so`、`traineddata` 或 `/ocr/` 资源；Debug SHA-256 `8caeb62619b974ed592a2e23eab50a7bcf53d6da9dbfb983678880471dc905bc`（42,697,933 字节），Trial `6d0ed75834aeb6d2a2203102027272d25b7f50b7a1cfd7a50d464e7451a542ef`（7,258,722 字节，移除模型后显著缩小）。Python 全量 60 项、11 项跳过。
 
 尚未验证：Mock Server 端到端、真实 MaaS 中文题面基准、真实相机 / 系统选图全流程、断网与限流下的设备回归、图像 WebSocket（仍为 401 签名不匹配）。不能把这些写成已通过。学生试用人数保持 0。
 

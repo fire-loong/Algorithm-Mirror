@@ -43,7 +43,7 @@ flowchart LR
 
 目标状态下，Android 不直接请求模型供应商，也不保存供应商凭据。题面或图片只在用户明确确认后上传；服务端限制请求大小、频率、并发和耗时，不记录请求正文、图片或识别全文。模型返回建议 / 候选，用户在设备端校对；算法轨迹、答案与评分继续由本地确定性代码验证。断网时课程、规则推荐、手动录入和算法实验可用，云端模型功能明确不可用。所有模型推理，包括 OCR、视觉、Embedding 和 Rerank，均只在云端运行；本地规则与算法程序不是模型。
 
-本地服务已在 `server/model_gateway.py` 实现 `/ai/ocr`、`/ai/explain`、`/ai/embedding`、`/ai/rerank` 与 `/ai/image`。凭据优先来自项目根目录 `model.json`（版本库忽略），可被 `MAAS_*` / `SPARK_IMAGE_*` 环境变量覆盖；MaaS Bearer 与图像 WebSocket 的 `appid` / `api_key` / `api_secret` 分属两套认证，不能互换。具体限制、错误码和认证隔离见[云端模型接入与迁移任务书](cloud-model-integration.md)。
+本地服务已在 `server/model_gateway.py` 实现 `/ai/ocr`、`/ai/explain`、`/ai/embedding`、`/ai/rerank` 与 `/ai/image`。凭据优先来自项目根目录 `model.json`（版本库忽略），可被 `MAAS_*` / `SPARK_IMAGE_*` 环境变量覆盖；MaaS Bearer 与图像 WebSocket 的 `appid` / `api_key` / `api_secret` 分属两套认证，不能互换。Android 侧题面识别调用 `/ai/ocr`，微课错答后的「换一种讲法」调用 `/ai/explain`；返回值都经过客户端形状校验，判分与复习仍走本地代码。具体限制、错误码和认证隔离见[云端模型接入与迁移任务书](cloud-model-integration.md)。
 
 ## 二分查找规格
 
