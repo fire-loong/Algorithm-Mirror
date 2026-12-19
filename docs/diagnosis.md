@@ -1,6 +1,6 @@
 # 学习证据与理解核对
 
-本文记录的是当前 Debug 文本诊断：Android 经 `adb reverse` 连接开发电脑上的本地服务，由服务端按配置访问云端对话模型。它不是正式云端网关；OCR、视觉、Embedding 和 Rerank 尚未接入 Android。模型统一云端的目标数据流、MaaS 模型清单和迁移步骤见[云端模型接入与迁移任务书](cloud-model-integration.md)。
+本文记录的是当前 Debug 文本诊断：Android 经 `adb reverse` 连接开发电脑上的本地服务，由服务端按配置访问云端对话模型。该服务同时承载 `/ai/*` 云端模型网关，但 Android 端尚未全部迁移；模型统一云端的目标数据流、MaaS 模型清单和迁移步骤见[云端模型接入与迁移任务书](cloud-model-integration.md)。
 
 启动 `python -m server.health`，从同一台电脑请求 `POST http://127.0.0.1:8000/diagnosis`。下例由内置演示构造。
 
@@ -50,3 +50,21 @@ python -m unittest discover -s tests -p "test_model_live.py" -v
 实验页右上角进入「理解核对」。打开课程学习或竞赛训练后，应用保存本次实验的作答，可在「已作答」中修改。三个任务及参考结果可离线使用。
 
 要在 Debug APK 上试用模型建议，先在电脑启动 `python -m server.health`，再执行 `adb reverse tcp:8000 tcp:8000`。手机的「请求 AI 建议」入口通过回环地址连接电脑的本地服务。模型未配置时可观察规则降级和证据引用。测试完成后可执行 `adb reverse --remove tcp:8000` 移除转发。
+
+## 云端模型网关
+
+`python -m server.health` 同时提供以下服务端接口。它们只在服务端持有 Provider 凭据，Android 不直连 MaaS。
+
+| 路径 | 请求 | 成功响应 |
+| --- | --- | --- |
+| `POST /ai/ocr` | `{"image":"<裁剪图 base64>","model":"可选，白名单内"}` | `{"status":"ok","text":"...","model":"..."}` |
+| `POST /ai/explain` | `{"lesson_id":"...","step":1,"state":"...","chosen":"...","answer":"...","cause":"..."}` | `{"status":"ok","explanation":"...","hint":"...","model":"..."}` |
+| `POST /ai/embedding` | `{"text":"..."}` | `{"status":"ok","vector":[...],"dimensions":768,"model":"..."}` |
+| `POST /ai/rerank` | `{"query":"...","documents":["..."]}` | `{"status":"ok","results":[{"index":1,"score":0.9}],"model":"..."}` |
+| `POST /ai/image` | `{"image":"<base64>","prompt":"..."}` | 图像 WebSocket 通道；当前 401 未打通，返回 `image_*` 错误码 |
+
+网关限制：`/ai/ocr` 请求体上限 4.6 MB、单图 3 MB、30 秒超时、OCR 并发 2；其余接口请求体上限 16 KiB、并发 4、全局限流每秒 10 次；图像通道全局 QPS 2。错误统一返回 `{"status":"error","error":"..."}`，不包含 Provider 原文、密钥或题面。请求正文与图片不写日志、不落盘。
+
+配置优先读取项目根目录 `model.json`（版本库忽略），再被 `MAAS_*` / `SPARK_IMAGE_*` 环境变量覆盖。两类认证互相独立：MaaS 只使用 `Authorization: Bearer`，图像 WebSocket 只使用 `appid` / `api_key` / `api_secret` 签名，详见[云端模型接入与迁移任务书](cloud-model-integration.md#认证隔离必须保持)。
+
+网关单测：`python -m unittest discover -s tests -p "test_model_gateway.py" -v`。覆盖配置读取、认证隔离、模型白名单、大小上限、限流窗口、错误脱敏和 Provider 异常映射。

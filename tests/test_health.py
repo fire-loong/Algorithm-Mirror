@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from server.health import HealthHandler
+from server.model_gateway import GatewayError
 
 
 @contextmanager
@@ -86,3 +87,46 @@ class HealthTest(unittest.TestCase):
             self.assertEqual(json.load(response), {
                 "question_id": "explain_halving", "source": "rules", "model_status": "unconfigured",
             })
+
+    @patch("server.health.dispatch")
+    def test_ai_route_returns_gateway_result(self, dispatch):
+        dispatch.return_value = {"status": "ok", "text": "拓扑排序", "model": "xopdeepseekocr"}
+        payload = json.dumps({"image": "aGVsbG8="})
+        with health_connection() as connection:
+            connection.request("POST", "/ai/ocr", payload, {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(json.load(response), dispatch.return_value)
+        self.assertEqual(dispatch.call_args.args[0], "/ai/ocr")
+
+    @patch("server.health.dispatch")
+    def test_ai_route_maps_gateway_errors(self, dispatch):
+        for error, status in ((GatewayError(429, "rate_limited"), 429),
+                              (GatewayError(503, "model_unconfigured"), 503)):
+            with self.subTest(status=status):
+                dispatch.side_effect = error
+                with health_connection() as connection:
+                    connection.request("POST", "/ai/explain", "{}", {"Content-Type": "application/json"})
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, status)
+                    self.assertEqual(json.load(response), {"status": "error", "error": error.code})
+
+    @patch("server.health.dispatch")
+    def test_ai_route_rejects_invalid_json_and_excessive_body(self, dispatch):
+        for payload, content_type, status in (
+            (b"{broken", "application/json", 400),
+            (b"[]", "application/json", 400),
+            (b"{}", "text/plain", 415),
+        ):
+            with self.subTest(status=status), health_connection() as connection:
+                connection.request("POST", "/ai/embedding", payload, {"Content-Type": content_type})
+                response = connection.getresponse()
+                self.assertEqual(response.status, status)
+                self.assertIn("error", json.load(response))
+        with patch("server.health.MAX_OCR_BYTES", 64):
+            with health_connection() as connection:
+                connection.request("POST", "/ai/ocr", b" " * 65, {"Content-Type": "application/json"})
+                response = connection.getresponse()
+                self.assertEqual(response.status, 413)
+                self.assertEqual(json.load(response), {"status": "error", "error": "request_too_large"})
+        dispatch.assert_not_called()

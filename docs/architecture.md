@@ -27,7 +27,7 @@ flowchart LR
 
 本机题面页另设主动导入入口。系统相机仅获私有缓存中的临时文件 URI，文件选择器仅读用户选择的内容。PDF 由 PdfRenderer 单页渲染，当前版本裁剪后在本地执行 Tesseract。原图与草稿只用于校对，不写入课程或复习数据。确认后仅保存文字。课程匹配经用户点按后只返回课程类型给首页，课程使用固定的、可验证的样例。此流程是迁移前现状；迁移后用户确认的裁剪图经 HTTPS 项目网关交给云端 OCR / 视觉服务，Android 不再运行 OCR 模型。
 
-## 云端模型目标数据流（尚未实现）
+## 云端模型网关（已实现，Android 迁移进行中）
 
 ```mermaid
 flowchart LR
@@ -43,6 +43,8 @@ flowchart LR
 ```
 
 目标状态下，Android 不直接请求模型供应商，也不保存供应商凭据。题面或图片只在用户明确确认后上传；服务端限制请求大小、频率、并发和耗时，不记录请求正文、图片或识别全文。模型返回建议 / 候选，用户在设备端校对；算法轨迹、答案与评分继续由本地确定性代码验证。断网时课程、规则推荐、手动录入和算法实验可用，云端模型功能明确不可用。所有模型推理，包括 OCR、视觉、Embedding 和 Rerank，均只在云端运行；本地规则与算法程序不是模型。
+
+本地服务已在 `server/model_gateway.py` 实现 `/ai/ocr`、`/ai/explain`、`/ai/embedding`、`/ai/rerank` 与 `/ai/image`。凭据优先来自项目根目录 `model.json`（版本库忽略），可被 `MAAS_*` / `SPARK_IMAGE_*` 环境变量覆盖；MaaS Bearer 与图像 WebSocket 的 `appid` / `api_key` / `api_secret` 分属两套认证，不能互换。具体限制、错误码和认证隔离见[云端模型接入与迁移任务书](cloud-model-integration.md)。
 
 ## 二分查找规格
 

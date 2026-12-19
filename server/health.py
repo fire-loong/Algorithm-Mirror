@@ -11,9 +11,12 @@ from urllib.parse import urlsplit
 from .diagnosis import assess
 from .interview import recommend_followup
 from .model_diagnosis import with_model
+from .model_gateway import GatewayError, dispatch
 
 
 MAX_DIAGNOSIS_BYTES = 8192
+MAX_AI_BYTES = 16384
+MAX_OCR_BYTES = 4_600_000
 
 
 class HealthHandler(BaseHTTPRequestHandler):
@@ -25,6 +28,9 @@ class HealthHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlsplit(self.path).path
+        if path in {"/ai/ocr", "/ai/explain", "/ai/embedding", "/ai/rerank", "/ai/image"}:
+            self.handle_model(path)
+            return
         if path not in {"/diagnosis", "/interview-followup"}:
             self.send_json(HTTPStatus.NOT_FOUND, {"error": "接口不存在"})
             return
@@ -60,6 +66,41 @@ class HealthHandler(BaseHTTPRequestHandler):
             self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
         except TimeoutError:
             self.send_json(HTTPStatus.REQUEST_TIMEOUT, {"error": "读取诊断请求超时"})
+        else:
+            self.send_json(HTTPStatus.OK, result)
+
+    def handle_model(self, path: str) -> None:
+        """把云端模型请求限制在服务端网关内，正文不写日志、不落盘。"""
+        limit = MAX_OCR_BYTES if path == "/ai/ocr" else MAX_AI_BYTES
+        lengths = self.headers.get_all("Content-Length", [])
+        if self.headers.get("Transfer-Encoding") or len(lengths) != 1 or not lengths[0].isascii() or not lengths[0].isdigit():
+            self.send_json(HTTPStatus.BAD_REQUEST, {"status": "error", "error": "invalid_length"})
+            return
+        if len(lengths[0]) > 7 or int(lengths[0]) > limit:
+            self.send_json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"status": "error", "error": "request_too_large"})
+            self.finish_oversized_request(lengths[0])
+            return
+        if self.headers.get_content_type() != "application/json":
+            self.send_json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"status": "error", "error": "json_required"})
+            return
+        self.connection.settimeout(35 if path == "/ai/ocr" else 10)
+        try:
+            size = int(lengths[0])
+            body = self.rfile.read(size)
+            if len(body) != size:
+                raise ValueError("incomplete")
+            payload = json.loads(body.decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("object")
+            result = dispatch(path, payload)
+        except (json.JSONDecodeError, UnicodeError, RecursionError, ValueError):
+            self.send_json(HTTPStatus.BAD_REQUEST, {"status": "error", "error": "invalid_json"})
+        except TimeoutError:
+            self.send_json(HTTPStatus.REQUEST_TIMEOUT, {"status": "error", "error": "read_timeout"})
+        except GatewayError as error:
+            self.send_json(HTTPStatus(error.status), {"status": "error", "error": error.code})
+        except (OSError, KeyError, TypeError):
+            self.send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"status": "error", "error": "gateway_failure"})
         else:
             self.send_json(HTTPStatus.OK, result)
 
