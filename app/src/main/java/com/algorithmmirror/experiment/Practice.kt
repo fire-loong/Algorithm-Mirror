@@ -108,6 +108,20 @@ internal fun practiceVariant(kind: CourseInteraction, seed: Int): MiniPractice? 
             MiniPractice("$a → $b → $c，先输出谁？", listOf("0","1","2"),
                 g.replay(emptyList()).ready.single().toString(), "先找没有前驱的点。")
         }
+        CourseInteraction.SLIDING_WINDOW -> {
+            val inputs = listOf("abcabcbb", "bbbbb", "pwwkew", "abba", "abcdef")
+            val input = inputs[Math.floorMod(seed, inputs.size)]
+            val answer = windowTrace(input).last().best
+            MiniPractice("「$input」的最长无重复子串长度？", listOf(answer - 1, answer, answer + 1).map(Int::toString),
+                answer.toString(), "重复时 left 移到上次出现位置的下一位，窗口内始终不重复。")
+        }
+        CourseInteraction.ZERO_ONE_KNAPSACK -> {
+            val capacity = 1 + Math.floorMod(seed, 5)
+            val answer = knapsackBest(knapsackItems, capacity)
+            MiniPractice("物品 (重2/值3)、(重3/值4)、(重4/值5)，容量 $capacity 的最大价值？",
+                listOf(answer, answer + 1, answer + 2).map(Int::toString), answer.toString(),
+                "每个物品只能选一次，dp 取不选与选入的较大值。")
+        }
         else -> null
     }
 }

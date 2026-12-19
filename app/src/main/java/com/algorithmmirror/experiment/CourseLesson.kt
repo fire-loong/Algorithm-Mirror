@@ -16,6 +16,7 @@ internal enum class CourseTopic(val title: String, val experiments: List<CourseE
     HEAP("堆与优先队列", listOf(CourseExperiment.DIJKSTRA)),
     CONNECTIVITY("连通性与最小生成树", emptyList()),
     TREE("树与递归", emptyList()),
+    DP("动态规划", emptyList()),
 }
 
 internal data class CourseCheck(val prompt: String, val options: List<TrainingChoice>, val basis: String)
@@ -75,13 +76,23 @@ internal enum class CourseInteraction(
     TREE_TRAVERSALS(listOf(
         TrainingChoice("pre", "前序"), TrainingChoice("in", "中序"), TrainingChoice("post", "后序"),
         TrainingChoice("empty", "空树"), TrainingChoice("single", "单节点"),
-    ), optionalOperation = "single");
+    ), optionalOperation = "single"),
+    SLIDING_WINDOW(listOf(
+        TrainingChoice("repeat", "含重复字符"), TrainingChoice("unique", "全不重复"),
+        TrainingChoice("empty", "空串边界"),
+    ), optionalOperation = "empty"),
+    ZERO_ONE_KNAPSACK(listOf(
+        TrainingChoice("sample", "容量 5"), TrainingChoice("tight", "容量 1"),
+        TrainingChoice("empty", "空物品"),
+    ), optionalOperation = "empty");
 
     val guidedChoice get() = this == LOWER_BOUND || this == TOPOLOGICAL
     val skill get() = when (this) {
         LOWER_BOUND -> "半开区间 · 重复值"
         TOPOLOGICAL -> "入度 · 环判断"
         BINARY_BOUNDARY -> "闭区间边界"
+        SLIDING_WINDOW -> "窗口收缩"
+        ZERO_ONE_KNAPSACK -> "子问题转移"
         GRAPH_OBJECTIVE -> "路径目标"
         else -> null
     }
@@ -114,6 +125,8 @@ internal enum class CourseInteraction(
         }
         GRAPH_DFS -> traversalLabel(dfsTrace(dfsExample).first { it.action == DfsAction.RETURN && it.node == 3 }.stack.last())
         TREE_TRAVERSALS -> treeTrace(treeExample, TreeOrder.INORDER).last().visited.joinToString("-") { traversalLabel(it) }
+        SLIDING_WINDOW -> windowTrace("abcabcbb").last().best.toString()
+        ZERO_ONE_KNAPSACK -> knapsackTrace("sample").last().best.toString()
         else -> run(checkNotNull(referenceOperation)).answerValue
     }
 

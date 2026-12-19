@@ -289,6 +289,19 @@
       "source": "算法镜原创 · 复用专项训练 lowerBound", "license": "项目原创，随算法镜分发", "reviewStatus": "reviewed"
     },
     {
+      "id": "sliding-window-distinct", "version": 1, "category": "ARRAY", "title": "滑动窗口的无重复子串",
+      "objective": "遇到重复字符时移动 left，保持窗口内字符不重复。",
+      "prerequisites": ["数组下标", "左右边界"], "estimatedMinutes": 3,
+      "explanation": "右指针逐个读入字符，窗口始终是 [left, right] 的闭区间。若当前字符已在窗口中，left 必须移到它上一次出现位置的下一位，而不是只向右扩展。每次更新合法窗口的最大长度。窗口收缩不需要逐个删除字符，记录各字符最近一次下标即可。",
+      "interactionType": "SLIDING_WINDOW",
+      "check": {
+        "prompt": "对 abcabcbb 求最长无重复子串，正确长度是多少？",
+        "options": [{"id":"2","label":"2"},{"id":"3","label":"3"},{"id":"4","label":"4"}],
+        "basis": "abc、bcb 等合法窗口的最大长度为 3。遇到重复字符时 left 越过旧位置，不能把重复字符直接留在窗口中。"
+      },
+      "source": "算法镜原创 · 滑动窗口收缩轨迹", "license": "项目原创，随算法镜分发", "reviewStatus": "reviewed"
+    },
+    {
       "id": "topological-order", "version": 1, "category": "GRAPH", "title": "拓扑排序与入度",
       "objective": "选择零入度节点，预测并删除出边，判断是否有环。",
       "prerequisites": ["FIFO 队列"], "estimatedMinutes": 3,
@@ -300,6 +313,19 @@
         "basis": "只输出了 1 个节点，少于 4 个。1、2、3 相互依赖，形成有向环。"
       },
       "source": "算法镜原创 · 拓扑排序入度轨迹", "license": "项目原创，随算法镜分发", "reviewStatus": "reviewed"
+    },
+    {
+      "id": "zero-one-knapsack", "version": 1, "category": "DP", "title": "0-1 背包的子问题转移",
+      "objective": "比较 skip 与 take，填写 0-1 背包 DP 单元格。",
+      "prerequisites": ["数组下标", "循环边界"], "estimatedMinutes": 3,
+      "explanation": "dp[i][c] 表示只考虑前 i 个物品、容量为 c 时的最大价值。每个物品最多选一次。容量不足只能继承上一行；容量足够时比较不选当前物品的 skip 与选入后的 take，保留较大值。0-1 背包不能无限重复选择同一物品。",
+      "interactionType": "ZERO_ONE_KNAPSACK",
+      "check": {
+        "prompt": "物品依次为（重 2 / 值 3）、（重 3 / 值 4）、（重 4 / 值 5），容量 5 时最大价值是多少？",
+        "options": [{"id":"5","label":"5"},{"id":"6","label":"6"},{"id":"7","label":"7"}],
+        "basis": "选前两个物品，总重量 2 + 3 = 5，总价值 3 + 4 = 7。第三个物品单独放入只有价值 5，不能替换更优组合。"
+      },
+      "source": "算法镜原创 · 0-1 背包 DP 转移轨迹", "license": "项目原创，随算法镜分发", "reviewStatus": "reviewed"
     }
   ]
 }

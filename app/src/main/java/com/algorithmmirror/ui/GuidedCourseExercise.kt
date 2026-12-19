@@ -79,6 +79,8 @@ internal fun GuidedCourseExercise(lesson: CourseLesson, attempt: CourseAttempt, 
             CourseInteraction.QUICK_PARTITION -> PartitionExercise(scenario, attempt.traceStep, move)
             CourseInteraction.GRAPH_DFS -> DfsExercise(scenario, attempt.traceStep, move)
             CourseInteraction.TREE_TRAVERSALS -> TreeExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.SLIDING_WINDOW -> WindowExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.ZERO_ONE_KNAPSACK -> KnapsackExercise(scenario, attempt.traceStep, move)
             else -> error("本课使用运行对照")
         }
     }

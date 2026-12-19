@@ -148,7 +148,7 @@ private fun sortInput(scenario: String, sample: List<Int>): List<Int> = when (sc
 }
 
 @Composable
-private fun SortingChoice(first: String, second: String, firstIsCorrect: Boolean, onCorrect: () -> Unit) {
+internal fun SortingChoice(first: String, second: String, firstIsCorrect: Boolean, hint: String = "再比较当前元素。", onCorrect: () -> Unit) {
     var wrong by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedButton(
@@ -158,5 +158,5 @@ private fun SortingChoice(first: String, second: String, firstIsCorrect: Boolean
             onClick = { if (firstIsCorrect) wrong = true else onCorrect() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
         ) { Text(second) }
     }
-    if (wrong) Text("再比较当前元素。", Modifier.padding(bottom = 6.dp), color = Amber)
+    if (wrong) Text(hint, Modifier.padding(bottom = 6.dp), color = Amber)
 }

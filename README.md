@@ -4,9 +4,9 @@
 
 ## 当前状态
 
-[移动端评审与三分钟演示](docs/mobile-acceptance.md)汇总 16 课、推荐、迁移前的离线识别基线、设备数据及验收缺口。[匿名试用单](docs/student-trial.md)作为未来可能使用的协议保留；用户当前暂缓真实学生试用，尚无试用结果。
+[移动端评审与三分钟演示](docs/mobile-acceptance.md)保留迁移前设备基线及验收缺口；当前课程操作以[课程目录与微课](docs/courses.md)为准。[匿名试用单](docs/student-trial.md)作为未来可能使用的协议保留；用户当前暂缓真实学生试用，尚无试用结果。
 
-六阶段续开发已落地：课程目录、复习与快捷方式、八门新增算法微课、可选通知与桌面小组件、文本与链接分享导入。在最小堆样板基础上新增并查集、Kruskal、lower_bound 和拓扑排序，目录共有 16 门离线微课。现支持本机拍照、图片及 PDF 单页采集，裁剪图经用户逐次确认后上传云端 OCR，校对后可选择对应课程。
+六阶段续开发已落地：课程目录、复习与快捷方式、八门新增算法微课、可选通知与桌面小组件、文本与链接分享导入。课程体系随后加入并查集、Kruskal、lower_bound、拓扑排序、滑动窗口和 0-1 背包，目录共有 18 门离线微课。现支持本机拍照、图片及 PDF 单页采集，裁剪图经用户逐次确认后上传云端 OCR，校对后可选择对应课程。
 
 当前功能、验证证据、限制及下一步见[当前项目状态](docs/current-status.md)。云端网关、Android 云端 OCR 与错答换讲法已接入，设备内模型已移除；[云端迁移真机验收](docs/device-cloud-acceptance.md)已通过，阻断级问题为 0。其他机型兼容性和多场景识别基准按[云端模型接入与迁移任务书](docs/cloud-model-integration.md)继续推进，真实学生试用暂缓。后续协作先读该文件，再按任务读取对应指南；无需默认通读完整开发历史。
 
@@ -16,14 +16,14 @@
 
 ## 功能
 
-- 离线课程目录、16 门微课、断点续学、可解释的本机推荐、技能自评、变式与间隔复习。
-- 二分查找、链表反转、BFS 与 Dijkstra、栈、队列、排序、DFS、树和最小堆的交互实验。
+- 离线课程目录、18 门微课、断点续学、可解释的本机推荐、技能自评、变式与间隔复习。
+- 二分查找、滑动窗口、链表反转、BFS 与 Dijkstra、栈、队列、排序、DFS、树、最小堆和 0-1 背包的交互实验。
 - 在「连通性与最小生成树」点选节点对、跟踪路径压缩，再逐边判断 Kruskal 是否成环。[两分钟演示](docs/courses.md#两分钟演示)
 - 用户开启后才运行的复习通知、Android 快捷方式及待学桌面组件。
 - 从其他应用接收纯文本或链接；本机完成图片 / 相机 / PDF 采集与裁剪，经用户逐次确认后上传云端 OCR，识别文字可编辑、确认或取消，失败时手动录入。
 - 微课检查题答错后可请求云端「换一种讲法」；只发送题内事实与本地判定，讲解标注为参考，判分与复习仍由本地确定性代码负责。
 - 竞赛训练、C++ 反例搜索、基于执行证据的理解诊断与模拟面试。
-- Debug 与 Trial 都只通过网络访问项目网关，APK 不包含 Tesseract、`traineddata` 或其他本地模型；核心课程、算法轨迹与手动录入仍可离线使用。云端模型迁移后的真机验收尚未完成。
+- Debug 与 Trial 都只通过网络访问项目网关，APK 不包含 Tesseract、`traineddata` 或其他本地模型；核心课程、算法轨迹与手动录入仍可离线使用；[云端迁移真机验收](docs/device-cloud-acceptance.md)已通过。
 
 ## 文档入口
 
@@ -47,7 +47,7 @@ if (Test-Path .local/sdk/platforms/android-35/android.jar) {
 .\gradlew.bat --offline --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleTrial :app:testTrialUnitTest :app:lintTrial
 ```
 
-构建后执行 `python -X utf8 tools/verify_mobile.py`，使用 Android Build Tools 34.0.0 检查两个 APK 的签名、版本、权限、完整性、16 门课程资产，并确认包内不存在 Tesseract、`traineddata` 或 `/ocr/` 资源，同时读取刚生成的单测与 Lint 报告。Trial 与 Debug 都声明 INTERNET；Trial 不配置明文流量，只能访问 HTTPS 网关。
+构建后执行 `python -X utf8 tools/verify_mobile.py`，使用 Android Build Tools 34.0.0 检查两个 APK 的签名、版本、权限、完整性、18 门课程资产，并确认包内不存在 Tesseract、`traineddata` 或 `/ocr/` 资源，同时读取刚生成的单测与 Lint 报告。Trial 与 Debug 都声明 INTERNET；Trial 不配置明文流量，只能访问 HTTPS 网关。
 
 Debug APK 输出至 `app/build/outputs/apk/debug/app-debug.apk`，Trial APK 输出至 `app/build/outputs/apk/trial/app-trial.apk`。测试和 Lint 报告在 `app/build/reports/`。
 
