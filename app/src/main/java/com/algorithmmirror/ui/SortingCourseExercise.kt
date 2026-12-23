@@ -1,5 +1,7 @@
 package com.algorithmmirror.ui
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -108,12 +110,12 @@ internal fun MergeExercise(scenario: String, savedStep: Int, onStep: (Int, Int) 
         ) { onStep(it, frames.lastIndex) }
         WorkPanel {
             Text("当前区间 [${frame.start}, ${frame.end})", style = MaterialTheme.typography.titleMedium)
-            Cells(frame.values.map(Int::toString), "空数组", active)
+            SortBars(frame.values, active, sortedRange = 0 until writeIndex, empty = "空数组")
             if (run != null) {
                 Text("左侧 · i = ${frame.leftUsed}", color = SecondaryText)
-                Cells(run.left.map(Int::toString), "左侧已读完", setOf(frame.leftUsed))
+                SortBars(run.left, setOf(frame.leftUsed), sortedRange = 0 until frame.leftUsed, empty = "左侧已读完")
                 Text("右侧 · j = ${frame.rightUsed}", color = SecondaryText)
-                Cells(run.right.map(Int::toString), "右侧已读完", setOf(frame.rightUsed))
+                SortBars(run.right, setOf(frame.rightUsed), sortedRange = 0 until frame.rightUsed, empty = "右侧已读完")
                 Text(if (writeIndex < frame.end) "下一写入位置 $writeIndex" else "区间写入完成", color = SecondaryText)
             }
             Outcome(detail)
@@ -186,6 +188,10 @@ private fun SortBars(values: List<Int?>, active: Set<Int>, sortedRange: IntRange
                     else -> Ink
                 },
             )
+            val barHeight by animateDpAsState(
+                (14 + 82f * (value ?: 0) / peak).dp,
+                tween(StudyStyle.quickMs), label = "bar-height",
+            )
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.semantics {
@@ -199,7 +205,7 @@ private fun SortBars(values: List<Int?>, active: Set<Int>, sortedRange: IntRange
                 )
                 Box(
                     Modifier.width(30.dp)
-                        .height((14 + 82f * (value ?: 0) / peak).dp)
+                        .height(barHeight)
                         .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                         .background(fill),
                 )
