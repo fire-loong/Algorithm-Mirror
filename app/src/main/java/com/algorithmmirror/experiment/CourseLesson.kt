@@ -18,6 +18,7 @@ internal enum class CourseTopic(val title: String, val experiments: List<CourseE
     CONNECTIVITY("连通性与最小生成树", emptyList()),
     TREE("树与递归", emptyList()),
     DP("动态规划", emptyList()),
+    GREEDY("贪心与区间", emptyList()),
 }
 
 internal data class CourseCheck(val prompt: String, val options: List<TrainingChoice>, val basis: String)
@@ -36,6 +37,7 @@ internal data class CourseLesson(
     val source: String,
     val license: String,
     val reviewStatus: String,
+    val prerequisiteIds: List<String> = emptyList(),
 ) {
     val answerId = interaction.correctAnswer()
 }
@@ -95,6 +97,11 @@ internal enum class CourseInteraction(
         TrainingChoice("sample", "主例 · 硬币 [1,2,5]"), TrainingChoice("greedy", "变式 · 贪心不是最优"),
         TrainingChoice("impossible", "边界 · 无法凑出"), TrainingChoice("zero", "变式 · 金额为 0"),
     ), requiredIds = setOf("sample", "greedy", "impossible")),
+    GREEDY_INTERVALS(listOf(
+        TrainingChoice("sample", "主例 · 最早结束优先"), TrainingChoice("boundary", "边界 · 端点相接"),
+        TrainingChoice("single", "变式 · 单区间"), TrainingChoice("overlap", "变式 · 全部重叠"),
+        TrainingChoice("empty", "边界 · 空列表"),
+    ), requiredIds = setOf("sample", "boundary", "single")),
     PREFIX_SUM(listOf(
         TrainingChoice("sample", "主例 · 半开区间"), TrainingChoice("edges", "边界 · 空区间与端点"),
         TrainingChoice("negative", "变式 · 负数"), TrainingChoice("repeat", "变式 · 重复查询"),
@@ -117,6 +124,7 @@ internal enum class CourseInteraction(
         DIFFERENCE_ARRAY -> "差分 · 边界哨兵"
         MONOTONIC_STACK -> "单调栈 · 下一个更大"
         COIN_CHANGE -> "完全背包 · 最少硬币"
+        GREEDY_INTERVALS -> "贪心 · 最早结束"
         else -> null
     }
     val connectivity get() = this == UNION_FIND || this == KRUSKAL
@@ -137,6 +145,7 @@ internal enum class CourseInteraction(
         DIFFERENCE_ARRAY -> Difficulty.RESTORE
         MONOTONIC_STACK -> Difficulty.MONOTONE
         COIN_CHANGE -> Difficulty.COIN
+        GREEDY_INTERVALS -> Difficulty.GREEDY
     }
     val isTrace: Boolean get() = referenceOperation == null
     val requiredOperations: List<TrainingChoice> get() = if (requiredIds != null) operations.filter {
@@ -174,6 +183,7 @@ internal enum class CourseInteraction(
         DIFFERENCE_ARRAY -> differenceTrace("sample").frames.last().values.let { "${it[3]}-${it[4]}" }
         MONOTONIC_STACK -> monotonicTrace("sample").answers.joinToString(",")
         COIN_CHANGE -> coinChangeTrace("sample").dp.last().toString()
+        GREEDY_INTERVALS -> greedyTrace("sample").chosen.size.toString()
         else -> run(checkNotNull(referenceOperation)).answerValue
     }
 

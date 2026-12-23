@@ -63,6 +63,7 @@ internal class LearningStore(context: Context) {
                 } ?: Evidence(),
                 record.optInt("practice_seed", 0),
                 record.optInt("practice_solved", 0),
+                record.optInt("practice_step", 0),
             ).checked(lesson)
         }.toMap()
         return CourseProgress((saved.opt("last") as? String)?.takeIf { it in attempts }, attempts)
@@ -97,9 +98,36 @@ internal class LearningStore(context: Context) {
                 .put("taps", attempt.taps.takeIf { it.isNotEmpty() }?.let { JSONArray(it) })
                 .put("practice_seed", attempt.practiceSeed.takeUnless { it == 0 })
                 .put("practice_solved", attempt.practiceSolved.takeUnless { it == 0 })
+                .put("practice_step", attempt.practiceStep.takeUnless { it == 0 })
                 .put("trace_step", attempt.traceStep))
         }
         return JSONObject().put("last", progress.lastLessonId).put("attempts", records).toString()
+    }
+
+    fun pathState(): PathState? {
+        val saved = readObject("today_path") ?: return null
+        val day = saved.opt("day") as? Int ?: return null
+        val ids = saved.optJSONArray("ids") ?: return null
+        val lessons = List(ids.length()) { ids.optString(it) }.filter { it.isNotBlank() }
+        if (lessons.isEmpty() || lessons.size > 8) return null
+        val skipped = saved.optJSONArray("skipped")?.let { items ->
+            List(items.length()) { items.optString(it) }
+        }.orEmpty().toSet()
+        return PathState(day, lessons, saved.optInt("current", 0), saved.optBoolean("paused"), skipped)
+    }
+
+    fun savePath(state: PathState) {
+        preferences.edit().putString("today_path", JSONObject()
+            .put("day", state.day)
+            .put("ids", JSONArray(state.ids))
+            .put("current", state.current)
+            .put("paused", state.paused)
+            .put("skipped", JSONArray(state.skipped.toList()))
+            .toString()).apply()
+    }
+
+    fun clearPath() {
+        preferences.edit().remove("today_path").apply()
     }
 
     fun clearCourse() {

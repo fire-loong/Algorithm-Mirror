@@ -15,6 +15,7 @@ internal data class CourseAttempt(
     val evidence: Evidence = Evidence(),
     val practiceSeed: Int = 0,
     val practiceSolved: Int = 0,
+    val practiceStep: Int = 0,
 ) {
     fun canAnswer(lesson: CourseLesson): Boolean = lesson.interaction.requiredOperations.all { it.id in explored }
 
@@ -89,6 +90,7 @@ internal data class CourseAttempt(
             traceStep = if (lesson.interaction.isTrace && selected != null) traceStep.coerceAtLeast(0) else 0,
             practiceSeed = practiceSeed.coerceIn(0, 9999),
             practiceSolved = practiceSolved.coerceIn(0, 9999),
+            practiceStep = practiceStep.coerceIn(0, 9999),
         )
         if (lesson.interaction == CourseInteraction.TOPOLOGICAL) {
             val graph = dependencyCases[selected]

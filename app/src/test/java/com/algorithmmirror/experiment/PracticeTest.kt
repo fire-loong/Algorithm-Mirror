@@ -91,5 +91,9 @@ class PracticeTest {
         val invalid = CourseAttempt(1, practiceSeed = -1, practiceSolved = 100_000).checked(course)
         assertEquals(0, invalid.practiceSeed)
         assertEquals(9999, invalid.practiceSolved)
+        val stepped = CourseAttempt(1, practiceSeed = 2, practiceStep = 5)
+        assertEquals(stepped, stepped.checked(course))
+        assertEquals(0, CourseAttempt(1, practiceStep = -2).checked(course).practiceStep)
+        assertEquals(9999, CourseAttempt(1, practiceStep = 100_000).checked(course).practiceStep)
     }
 }

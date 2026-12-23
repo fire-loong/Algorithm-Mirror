@@ -39,12 +39,17 @@ import com.algorithmmirror.experiment.GraphMethod
 import com.algorithmmirror.experiment.InterviewDraft
 import com.algorithmmirror.experiment.LearningStore
 import com.algorithmmirror.experiment.LoopCondition
+import com.algorithmmirror.experiment.PathKind
+import com.algorithmmirror.experiment.PathTask
 import com.algorithmmirror.experiment.Replay
 import com.algorithmmirror.experiment.ReviewProgress
 import com.algorithmmirror.experiment.ReviewReminder
+import com.algorithmmirror.experiment.TodayPath
+import com.algorithmmirror.experiment.buildTodayPath
 import com.algorithmmirror.experiment.evaluateExamples
 import com.algorithmmirror.experiment.loadCourseLessons
 import com.algorithmmirror.experiment.localReviewDay
+import com.algorithmmirror.experiment.restoreTodayPath
 import com.algorithmmirror.ui.BinaryLab
 import com.algorithmmirror.ui.CourseCatalog
 import com.algorithmmirror.ui.CourseLessonScreen
@@ -131,6 +136,7 @@ private fun MirrorApp(
     var reviewOpen by rememberSaveable { mutableStateOf(false) }
     var reviewLessonId by rememberSaveable { mutableStateOf<String?>(null) }
     var reviewResult by rememberSaveable { mutableStateOf<String?>(null) }
+    var pathState by remember(learning) { mutableStateOf(learning.pathState()) }
     val activeLesson = lessons.firstOrNull { it.id == lessonId }
     val reviewLesson = lessons.firstOrNull { it.id == reviewLessonId }
     val labBackLabel = when {
@@ -212,6 +218,28 @@ private fun MirrorApp(
         reviewOpen = true
     }
 
+    val todayPath = buildTodayPath(lessons, courseProgress, review, day)?.let { restoreTodayPath(it, pathState) }
+    val pathDue = if (review.suggestionsEnabled) review.due(lessons, day) else emptyList()
+    val pathDone: Set<String> = todayPath?.tasks?.filter { task ->
+        if (task.kind == PathKind.REVIEW) task.lesson !in pathDue
+        else courseProgress.attempt(task.lesson).completed(task.lesson)
+    }?.map { it.id }?.toSet().orEmpty()
+
+    fun updatePath(updated: TodayPath) {
+        val state = updated.state()
+        pathState = state
+        learning.savePath(state)
+    }
+
+    fun openPathTask(task: PathTask) {
+        if (task.kind == PathKind.REVIEW && task.lesson in pathDue) {
+            openReview()
+            reviewLessonId = task.lesson.id
+        } else {
+            openLesson(task.lesson)
+        }
+    }
+
     LaunchedEffect(learning) {
         if (savedReview == null) updateReview(review)
     }
@@ -285,6 +313,8 @@ private fun MirrorApp(
                     onClear = {
                         learning.clearCourse()
                         courseProgress = CourseProgress()
+                        pathState = null
+                        learning.clearPath()
                     },
                     onBack = { catalogOpen = false },
                 )
@@ -349,6 +379,8 @@ private fun MirrorApp(
                         testRun = null
                         courseProgress = CourseProgress()
                         review = ReviewProgress()
+                        pathState = null
+                        learning.clearPath()
                         reminder = ReviewReminder()
                         permissionDenied = false
                         reviewResult = null
@@ -375,30 +407,22 @@ private fun MirrorApp(
                 )
             } else if (entry == null) {
                 val resume = courseProgress.continueWith(lessons)
-                val suggestion = recommend(lessons, courseProgress, review, day)
-                val practice = suggestion?.lesson
                 val dueCount = if (review.suggestionsEnabled) review.due(lessons, day).size else null
                 val reviewSummary = if (dueCount != null) "到期复习 · $dueCount 项"
                     else "打开本机复习队列"
                 HomeScreen(
                     resumeLesson = resume.title,
-                    todayLesson = practice?.let { "${it.title} · ${it.estimatedMinutes} 分钟" },
-                    recommendation = suggestion,
-                    onDisableSuggestions = { updateReview(review.copy(suggestionsEnabled = false)) },
+                    path = todayPath,
+                    pathDone = pathDone,
                     reviewSummary = reviewSummary,
                     reviewCount = dueCount,
+                    onDisableSuggestions = { updateReview(review.copy(suggestionsEnabled = false)) },
+                    onPathTask = ::openPathTask,
+                    onPathContinue = { todayPath?.next(pathDone)?.let(::openPathTask) },
+                    onPathSkip = { todayPath?.let { updatePath(it.skip(pathDone)) } },
+                    onPathPause = { todayPath?.let { updatePath(it.togglePause()) } },
                     binaryResumeLabel = "${binary.example.label} · 第 ${binary.replay.step + 1} 步",
                     onResume = { openLesson(resume) },
-                    onToday = {
-                        when {
-                            practice == null -> catalogOpen = true
-                            suggestion.due -> {
-                                openReview()
-                                reviewLessonId = practice.id
-                            }
-                            else -> openLesson(practice)
-                        }
-                    },
                     onReview = ::openReview,
                     onProblem = { problemLauncher.launch(Intent(context, ProblemDraftActivity::class.java)) },
                     onCatalog = { catalogOpen = true },

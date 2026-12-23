@@ -13,10 +13,13 @@ internal fun loadCourseLessons(assets: AssetManager): List<CourseLesson> {
             val check = item.getJSONObject("check")
             val options = check.getJSONArray("options")
             val prerequisites = item.getJSONArray("prerequisites")
+            val prerequisiteIds = item.optJSONArray("prerequisiteIds")
             CourseLesson(
                 id = item.getString("id"), version = item.getInt("version"), title = item.getString("title"),
                 topic = CourseTopic.valueOf(item.getString("category")), objective = item.getString("objective"),
                 prerequisites = List(prerequisites.length(), prerequisites::getString),
+                prerequisiteIds = if (prerequisiteIds == null) emptyList()
+                else List(prerequisiteIds.length(), prerequisiteIds::getString),
                 estimatedMinutes = item.getInt("estimatedMinutes"), explanation = item.getString("explanation"),
                 interaction = CourseInteraction.valueOf(item.getString("interactionType")),
                 check = CourseCheck(check.getString("prompt"), List(options.length()) { index ->
@@ -32,5 +35,6 @@ internal fun loadCourseLessons(assets: AssetManager): List<CourseLesson> {
             }
         }
     require(lessons.isNotEmpty() && lessons.distinctBy { it.id } == lessons)
+    requireDependencies(lessons)
     return lessons
 }

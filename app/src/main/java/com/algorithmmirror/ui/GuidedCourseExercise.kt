@@ -87,6 +87,7 @@ internal fun GuidedCourseExercise(lesson: CourseLesson, attempt: CourseAttempt, 
             CourseInteraction.DIFFERENCE_ARRAY -> DifferenceArrayExercise(scenario, attempt.traceStep, move)
             CourseInteraction.MONOTONIC_STACK -> MonotonicStackExercise(scenario, attempt.traceStep, move)
             CourseInteraction.COIN_CHANGE -> CoinChangeExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.GREEDY_INTERVALS -> GreedyExercise(scenario, attempt.traceStep, move)
             else -> error("本课使用运行对照")
         }
     }

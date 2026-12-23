@@ -10,6 +10,7 @@ internal enum class Difficulty(val label: String) {
     ORDER("遍历顺序判断错误"), WINDOW("窗口收缩位置错误"),
     TRANSFER("子问题转移判断错误"), RESTORE("差分还原方向错误"),
     MONOTONE("弹栈条件判断错误"), COIN("硬币组合判断错误"),
+    GREEDY("贪心选择判断错误"),
     CHECK("理解检查答错"),
 }
 
@@ -391,6 +392,24 @@ internal fun practiceVariant(kind: CourseInteraction, seed: Int): MiniPractice? 
                 numbered(answer, seed, answer + 1, answer + 2), answer.toString(),
                 if (answer < 0) "所有组合都到不了 $amount 元，返回 -1。"
                 else "dp 逐格比较 dp[$amount−coin] + 1，最少 $answer 枚。")
+        }
+        CourseInteraction.GREEDY_INTERVALS -> if (family == 0) {
+            val x = 1 + Math.floorMod(seed, 4)
+            val intervals = listOf(
+                Interval(x, x + 3), Interval(x + 2, x + 5),
+                Interval(x + 5, x + 7), Interval(x + 7, x + 9),
+            )
+            val answer = scheduleIntervals(intervals).size
+            MiniPractice("活动 $intervals 最多能参加几个？",
+                numbered(answer, seed, answer + 1, answer - 1), answer.toString(),
+                "按结束时间排序，能接上就选，互不重叠的区间共 $answer 个。")
+        } else {
+            val x = Math.floorMod(seed, 4)
+            val intervals = listOf(Interval(x, x + 2), Interval(x + 2, x + 4), Interval(x + 4, x + 6))
+            val answer = scheduleIntervals(intervals).size
+            MiniPractice("$intervals 中端点相接，能同时参加几个？",
+                numbered(answer, seed, 2, 1), answer.toString(),
+                "半开区间首尾相接不算重叠，三个都能选。")
         }
         CourseInteraction.PREFIX_SUM -> {
             val case = prefixPracticeCase(seed)
