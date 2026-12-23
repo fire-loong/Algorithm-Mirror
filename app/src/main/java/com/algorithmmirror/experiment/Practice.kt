@@ -9,6 +9,7 @@ internal enum class Difficulty(val label: String) {
     QUEUE("出入队顺序错误"), SORT("排序步骤判断错误"),
     ORDER("遍历顺序判断错误"), WINDOW("窗口收缩位置错误"),
     TRANSFER("子问题转移判断错误"), RESTORE("差分还原方向错误"),
+    MONOTONE("弹栈条件判断错误"), COIN("硬币组合判断错误"),
     CHECK("理解检查答错"),
 }
 
@@ -369,6 +370,27 @@ internal fun practiceVariant(kind: CourseInteraction, seed: Int): MiniPractice? 
             MiniPractice("同一组物品，容量 $capacity 的最大价值？",
                 numbered(answer, seed, answer - 1, answer + 1), answer.toString(),
                 "重 4 / 值 5 的单件与重 2 + 重 3 / 值 3 + 4 的组合比较，取较大的 $answer。")
+        }
+        CourseInteraction.MONOTONIC_STACK -> if (family == 0) {
+            val values = listOf(x, x + 2, x + 1)
+            val answer = nextGreater(values).first()
+            MiniPractice("严格更大：$values 中下标 0 的下一个更大元素？",
+                numbered(answer, seed, values[1], -1), answer.toString(),
+                "下标 1 的 ${x + 2} 是右侧第一个严格更大的值，遇到它就记录答案。")
+        } else {
+            val answer = nextGreater(listOf(x, x)).first()
+            MiniPractice("相等不算更大：[$x, $x] 中下标 0 的下一个更大元素？",
+                numbered(answer, seed, x, 0), answer.toString(),
+                "只有严格大于才弹栈，相等的两个值都保持等待，结果为 -1。")
+        }
+        CourseInteraction.COIN_CHANGE -> {
+            val (coins, amount) = if (family == 0) listOf(1, 2, 5) to 3 + Math.floorMod(seed, 4)
+            else listOf(2, 4) to 5 + Math.floorMod(seed, 3)
+            val answer = minCoins(coins, amount)
+            MiniPractice("硬币 $coins 凑 $amount 元最少几枚？",
+                numbered(answer, seed, answer + 1, answer + 2), answer.toString(),
+                if (answer < 0) "所有组合都到不了 $amount 元，返回 -1。"
+                else "dp 逐格比较 dp[$amount−coin] + 1，最少 $answer 枚。")
         }
         CourseInteraction.PREFIX_SUM -> {
             val case = prefixPracticeCase(seed)

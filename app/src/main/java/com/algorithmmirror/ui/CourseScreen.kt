@@ -140,6 +140,8 @@ private fun LessonBody(
     val heap = lesson.interaction == CourseInteraction.MIN_HEAP
     val prefix = lesson.interaction == CourseInteraction.PREFIX_SUM
     val difference = lesson.interaction == CourseInteraction.DIFFERENCE_ARRAY
+    val monotonic = lesson.interaction == CourseInteraction.MONOTONIC_STACK
+    val coin = lesson.interaction == CourseInteraction.COIN_CHANGE
     Column {
         Text(lesson.title, style = MaterialTheme.typography.titleLarge)
         Text(lesson.objective, style = StudyStyle.caption, color = StudyStyle.active)
@@ -193,10 +195,12 @@ private fun LessonBody(
             if (links || guided) "完成主场景和变式后再作答。" else if (heap) "任选一个数完成插入，再完成取出最小值。" else if (lesson.interaction.isTrace) "完成常规场景和边界场景后再作答。" else "先运行两种操作，再选择答案。",
             color = SecondaryText,
         )
-        if (attempt.answer != null && !attempt.completed(lesson) && (links || guided || prefix || difference)) {
+        if (attempt.answer != null && !attempt.completed(lesson) && (links || guided || prefix || difference || monotonic || coin)) {
             val hint = when {
                 prefix -> "prefix[4] − prefix[1] = 9 − 3 = 6；半开区间 [1, 4) 不包含下标 4。"
                 difference -> "r = 4 表示到下标 3 为止，a[4] 保持 5 不变。"
+                monotonic -> "答案只看右侧且必须严格更大：5 属于 2，3 的右侧是 4。"
+                coin -> "5 + 1 只用 2 枚；2 + 2 + 2 要 3 枚，dp 取更小的硬币数。"
                 lesson.interaction == CourseInteraction.LOWER_BOUND -> "第一个 5 左边是 2。只命中任意一个 5 还不足以确定左边界。"
                 lesson.interaction == CourseInteraction.TOPOLOGICAL -> "试着沿 1 → 2 → 3 → 1 走一圈。没有入度为零的起点。"
                 union && attempt.answer == "0" -> "只在同大小时留小编号根。合并 0 与 3 前，两个集合各有几个节点？"
@@ -251,6 +255,8 @@ private fun LessonBody(
             CourseInteraction.TOPOLOGICAL -> CourseInteraction.FIFO_QUEUE to "回看 · FIFO 队列"
             CourseInteraction.PREFIX_SUM -> CourseInteraction.DIFFERENCE_ARRAY to "下一课 · 差分数组"
             CourseInteraction.DIFFERENCE_ARRAY -> CourseInteraction.PREFIX_SUM to "回看 · 前缀和"
+            CourseInteraction.MONOTONIC_STACK -> CourseInteraction.COIN_CHANGE to "下一课 · 零钱兑换"
+            CourseInteraction.COIN_CHANGE -> CourseInteraction.ZERO_ONE_KNAPSACK to "回看 · 0-1 背包"
             else -> null
         }
         related?.let { (kind, label) -> TextButton(onClick = { onRelated(kind) }) { Text(label) } }

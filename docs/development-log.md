@@ -2,6 +2,15 @@
 
 本页保留项目里程碑和可追溯证据摘要，避免重复操作手册与测试细节。阶段功能以源码为准，复验步骤见[Android 验收指南](android-verification.md)、[课程操作说明](courses.md)、[工程验收](engineering-acceptance.md)和[C++ 验证说明](cpp-verification.md)。完整变更可从 Git 提交历史追溯。
 
+## 2026-12-23 · 阶段 C 单调栈与零钱兑换微课
+
+- 课程包由 20 门增至 22 门，新增「单调栈的下一个更大元素」（栈与队列）与「零钱兑换的最少硬币」（动态规划）。两课分别用 `MonotonicTrace` / `CoinTrace` 单份轨迹驱动数组、栈 / dp 表、步骤文字与伪代码行。
+- 单调栈覆盖无更大元素的递减数组、连续出栈的递增数组和相等不算更大的重复值；零钱兑换覆盖 `[1,3,4]` 凑 6 元的贪心反例、`[2,4]` 凑 7 元不可达和金额 0。主例与必做场景走完后开放检查，错答有专门提示且可改选。
+- 新增 `nextGreater` / `minCoins`（BFS）独立实现。JVM `MonotonicDpCourseTest` 10 项覆盖逐场景对照、n ≤ 5 的 4 种取值穷举与 dp 逐金额 BFS 对照；Python `test_monotonic_dp_courses.py` 再穷举一次。阶段 B 的练习生成器与错因键同步覆盖两类新课。
+- 正式 Debug / Trial 各 127 项 JVM 测试通过，Lint 各 0 错误、1 条既有 Kotlin 版本提示；Python 71 项（11 跳过）通过；`verify_mobile.py` 通过 22 门课程资产校验。
+- 正式 Debug SHA-256 `f14b9fc64ab2ac62ee9b3d8f4da464d65caf8eb05162e411e6d3cf19027ade3d`（10,214,714 字节），Trial `feab10a890b68912718ae6b41d82539c652f3577f6a59460599537535d712627`（7,326,318 字节）。
+- 设备：V2352A 隔离包完成单调栈主例、边界与重复值、检查题判分和零钱兑换主例；贪心反例、不可达、金额 0、1.5 倍字体、横屏、TalkBack 与技能面板练习因设备离线未验。
+
 ## 2026-12-23 · 阶段 B 全课程个性化练习
 
 - `practiceVariant` 覆盖全部 20 类课程交互：每类至少两种固定 seed 的可复现变式，一半偏数值预测，一半偏边界 / 迁移选择。答案直接由本地轨迹函数（`lowerBound`、`rangeSum`、`applyUpdates`、`heapTrace`、`windowTrace`、`knapsackBest` 等）计算，未调用模型。

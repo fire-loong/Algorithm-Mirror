@@ -87,6 +87,14 @@ internal enum class CourseInteraction(
         TrainingChoice("sample", "容量 5"), TrainingChoice("tight", "容量 1"),
         TrainingChoice("empty", "空物品"),
     ), optionalOperation = "empty"),
+    MONOTONIC_STACK(listOf(
+        TrainingChoice("sample", "主例 · 下一个更大元素"), TrainingChoice("decreasing", "边界 · 没有更大元素"),
+        TrainingChoice("increasing", "变式 · 连续出栈"), TrainingChoice("duplicates", "变式 · 相等不算更大"),
+    ), requiredIds = setOf("sample", "decreasing", "duplicates")),
+    COIN_CHANGE(listOf(
+        TrainingChoice("sample", "主例 · 硬币 [1,2,5]"), TrainingChoice("greedy", "变式 · 贪心不是最优"),
+        TrainingChoice("impossible", "边界 · 无法凑出"), TrainingChoice("zero", "变式 · 金额为 0"),
+    ), requiredIds = setOf("sample", "greedy", "impossible")),
     PREFIX_SUM(listOf(
         TrainingChoice("sample", "主例 · 半开区间"), TrainingChoice("edges", "边界 · 空区间与端点"),
         TrainingChoice("negative", "变式 · 负数"), TrainingChoice("repeat", "变式 · 重复查询"),
@@ -107,6 +115,8 @@ internal enum class CourseInteraction(
         GRAPH_OBJECTIVE -> "路径目标"
         PREFIX_SUM -> "半开区间 · prefix 哨兵"
         DIFFERENCE_ARRAY -> "差分 · 边界哨兵"
+        MONOTONIC_STACK -> "单调栈 · 下一个更大"
+        COIN_CHANGE -> "完全背包 · 最少硬币"
         else -> null
     }
     val connectivity get() = this == UNION_FIND || this == KRUSKAL
@@ -125,6 +135,8 @@ internal enum class CourseInteraction(
         SLIDING_WINDOW -> Difficulty.WINDOW
         ZERO_ONE_KNAPSACK -> Difficulty.TRANSFER
         DIFFERENCE_ARRAY -> Difficulty.RESTORE
+        MONOTONIC_STACK -> Difficulty.MONOTONE
+        COIN_CHANGE -> Difficulty.COIN
     }
     val isTrace: Boolean get() = referenceOperation == null
     val requiredOperations: List<TrainingChoice> get() = if (requiredIds != null) operations.filter {
@@ -160,6 +172,8 @@ internal enum class CourseInteraction(
         ZERO_ONE_KNAPSACK -> knapsackTrace("sample").last().best.toString()
         PREFIX_SUM -> rangeSum(prefixTrace("sample").prefix, 1, 4).toString()
         DIFFERENCE_ARRAY -> differenceTrace("sample").frames.last().values.let { "${it[3]}-${it[4]}" }
+        MONOTONIC_STACK -> monotonicTrace("sample").answers.joinToString(",")
+        COIN_CHANGE -> coinChangeTrace("sample").dp.last().toString()
         else -> run(checkNotNull(referenceOperation)).answerValue
     }
 

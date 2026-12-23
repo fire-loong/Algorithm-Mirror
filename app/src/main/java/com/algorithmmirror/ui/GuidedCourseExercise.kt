@@ -85,6 +85,8 @@ internal fun GuidedCourseExercise(lesson: CourseLesson, attempt: CourseAttempt, 
             CourseInteraction.ZERO_ONE_KNAPSACK -> KnapsackExercise(scenario, attempt.traceStep, move)
             CourseInteraction.PREFIX_SUM -> PrefixSumExercise(scenario, attempt.traceStep, move)
             CourseInteraction.DIFFERENCE_ARRAY -> DifferenceArrayExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.MONOTONIC_STACK -> MonotonicStackExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.COIN_CHANGE -> CoinChangeExercise(scenario, attempt.traceStep, move)
             else -> error("本课使用运行对照")
         }
     }
