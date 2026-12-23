@@ -59,12 +59,22 @@ internal fun CourseCatalog(
                             lesson.id in progress.attempts -> "学习中"
                             else -> "未开始"
                         }
+                        val ratio = attempt.progress(lesson)
                         Surface(onClick = { onLesson(lesson) }, color = Panel) {
                             Column(Modifier.fillMaxWidth().heightIn(min = StudyStyle.touch).padding(vertical = 6.dp)) {
                                 Text(lesson.title, style = StudyStyle.heading)
                                 lesson.interaction.skill?.let { Text(it, color = Mint, style = StudyStyle.caption) }
                                 Text("$status · 约 ${lesson.estimatedMinutes} 分钟", style = StudyStyle.caption,
                                     color = if (attempt.completed(lesson)) StudyStyle.active else SecondaryText)
+                                if (ratio > 0f && ratio < 1f) {
+                                    LinearProgressIndicator(
+                                        progress = { ratio },
+                                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                                        color = Mint,
+                                        trackColor = Divider,
+                                        drawStopIndicator = {},
+                                    )
+                                }
                             }
                         }
                     }

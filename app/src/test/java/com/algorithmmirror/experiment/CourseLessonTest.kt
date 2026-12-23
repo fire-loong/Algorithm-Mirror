@@ -43,6 +43,19 @@ class CourseLessonTest {
         assertFalse(CourseAttempt(lesson.version).completed(lesson))
     }
 
+    @Test fun catalogProgressCountsRunsAndTheFinishedCheck() {
+        val lesson = lesson(CourseInteraction.BINARY_BOUNDARY)
+        val fresh = CourseAttempt(lesson.version)
+        assertEquals(0f, fresh.progress(lesson), 0.001f)
+        val half = fresh.run(lesson, "strict")
+        assertEquals(1f / 3f, half.progress(lesson), 0.001f)
+        val ready = half.run(lesson, "inclusive")
+        assertEquals(2f / 3f, ready.progress(lesson), 0.001f)
+        assertEquals(2f / 3f, ready.answer(lesson, "wrong").progress(lesson), 0.001f)
+        assertEquals(1f, ready.answer(lesson, lesson.answerId).progress(lesson), 0.001f)
+        assertEquals(0f, CourseAttempt(lesson.version + 1).progress(lesson), 0.001f)
+    }
+
     @Test fun restoringFiltersInvalidRecordsAndHonorsContentVersion() {
         val lesson = lesson(CourseInteraction.BINARY_BOUNDARY)
         val stored = CourseAttempt(lesson.version, setOf("strict", "unknown"), "unknown", lesson.answerId)

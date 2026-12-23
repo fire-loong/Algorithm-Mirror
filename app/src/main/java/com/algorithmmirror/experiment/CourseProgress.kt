@@ -18,6 +18,13 @@ internal data class CourseAttempt(
 
     fun completed(lesson: CourseLesson): Boolean = canAnswer(lesson) && answer == lesson.answerId
 
+    fun progress(lesson: CourseLesson): Float {
+        if (version != lesson.version) return 0f
+        val required = lesson.interaction.requiredOperations
+        val done = required.count { it.id in explored } + if (completed(lesson)) 1 else 0
+        return done.toFloat() / (required.size + 1).coerceAtLeast(1)
+    }
+
     fun run(lesson: CourseLesson, choice: String): CourseAttempt {
         require(lesson.interaction.operations.any { it.id == choice })
         return copy(explored = explored + choice, operation = choice)
