@@ -2,6 +2,16 @@
 
 本页保留项目里程碑和可追溯证据摘要，避免重复操作手册与测试细节。阶段功能以源码为准，复验步骤见[Android 验收指南](android-verification.md)、[课程操作说明](courses.md)、[工程验收](engineering-acceptance.md)和[C++ 验证说明](cpp-verification.md)。完整变更可从 Git 提交历史追溯。
 
+## 2026-12-23 · 阶段 A 前缀和与差分数组微课
+
+- 课程包由 18 门增至 20 门，新增「前缀和与区间查询」「差分数组与区间更新」，并新建「区间处理」分组。两课使用 `PrefixTrace` / `DifferenceTrace` 单份确定性轨迹同时驱动数组单元格、步骤文字与伪代码行。
+- 前缀和覆盖半开区间、`prefix[0] = 0` 哨兵、空区间、全区间、单元素、负数与重复查询；差分覆盖 `r = n` 哨兵、负增量、重叠更新、单元素与空更新。主例和必做场景走完后开放检查，错答有专门提示且可改选。
+- 新增 `prefixSums` / `rangeSum` / `differences` / `applyUpdates` / `restore` 独立实现作对照。JVM 侧 `PrefixSumCourseTest`（8 项）与 `DifferenceArrayCourseTest`（7 项）覆盖逐场景对照与 n ≤ 4 的穷举边界，Python `test_range_courses.py` 再独立穷举一次。
+- `Cells` 单元格补「下标 x，值 v」语义，读屏聚焦单节点；新增课程复用既有 180 ms 动效与窄屏布局。
+- 正式 Debug / Trial 各 113 项 JVM 测试通过，Lint 各 0 错误、1 条既有 Kotlin 版本提示；Python 67 项（11 跳过）通过；`verify_mobile.py` 通过 20 门课程资产校验。
+- 正式 Debug SHA-256 `1bc2822549ecc5ffd9abab6b30cdb40a9006b7b4f1b24ac8b9b818495adad6c9`（9,997,537 字节），Trial `955b7a9dc2cfe2c417225fa45c4362b4a42186ee8341f5e4d530d1860ba78f49`（7,292,854 字节）。
+- 隔离包 `com.algorithmmirror.verify` 在 V2352A / Android 16 复验前缀和主例预测、差分边界与还原、`r = n` 哨兵提示、1.5 倍字体与横屏；检查题判分由 JVM 测试覆盖，TalkBack 人工听读未开展。
+
 ## 早期工程基线
 
 - Android 二分查找轨迹、代码联动、边界案例、学习记录和匿名离线 Trial 版。

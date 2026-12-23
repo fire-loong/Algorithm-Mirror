@@ -6,9 +6,9 @@
 
 [移动端评审与三分钟演示](docs/mobile-acceptance.md)保留迁移前设备基线及验收缺口；当前课程操作以[课程目录与微课](docs/courses.md)为准。[匿名试用单](docs/student-trial.md)作为未来可能使用的协议保留；用户当前暂缓真实学生试用，尚无试用结果。
 
-六阶段续开发已落地：课程目录、复习与快捷方式、八门新增算法微课、可选通知与桌面小组件、文本与链接分享导入。课程体系随后加入并查集、Kruskal、lower_bound、拓扑排序、滑动窗口和 0-1 背包，目录共有 18 门离线微课。现支持本机拍照、图片及 PDF 单页采集，裁剪图经用户逐次确认后上传云端 OCR，校对后可选择对应课程。
+六阶段续开发已落地：课程目录、复习与快捷方式、八门新增算法微课、可选通知与桌面小组件、文本与链接分享导入。课程体系随后加入并查集、Kruskal、lower_bound、拓扑排序、滑动窗口、0-1 背包，以及前缀和与差分数组，目录共有 20 门离线微课。现支持本机拍照、图片及 PDF 单页采集，裁剪图经用户逐次确认后上传云端 OCR，校对后可选择对应课程。
 
-当前功能、验证证据、限制及下一步见[当前项目状态](docs/current-status.md)。云端网关、Android 云端 OCR 与错答换讲法已接入，设备内模型已移除；[云端迁移真机验收](docs/device-cloud-acceptance.md)已通过，阻断级问题为 0。其他机型兼容性和多场景识别基准按[云端模型接入与迁移任务书](docs/cloud-model-integration.md)继续推进，真实学生试用暂缓。后续协作先读该文件，再按任务读取对应指南；无需默认通读完整开发历史。
+当前功能、验证证据、限制及下一步见[当前项目状态](docs/current-status.md)。云端网关、Android 云端 OCR 与错答换讲法已接入，设备内模型已移除；[云端迁移真机验收](docs/device-cloud-acceptance.md)已通过。用户当前希望继续强化算法互动和个性化练习，范围见[功能开发下一阶段任务书](docs/functional-next-stage.md)；部署上线与真实学生试用暂缓。云端模型的既有接口与限制仍见[云端模型接入与迁移任务书](docs/cloud-model-integration.md)。
 
 后续移动端优先的算法课程、个性化学习与 OCR 阶段安排见[移动端个性化算法学习路线图](docs/mobile-first-learning-roadmap.md)。
 
@@ -32,6 +32,7 @@
 - [真机验收步骤](docs/android-verification.md)
 - [系统结构与数据流](docs/architecture.md)
 - [云端模型接入与迁移任务书](docs/cloud-model-integration.md)
+- [功能开发下一阶段任务书](docs/functional-next-stage.md)
 - [开发阶段记录](docs/development-log.md)
 - [竞赛评审材料索引](docs/submission.md)
 - [项目计划书草案](01_项目计划书草案.md)、[技术研究方案](02_技术研究方案.md)、[AI 开发任务书](03_AI开发任务书.md)、[验证与演示方案](04_验证与演示方案.md)

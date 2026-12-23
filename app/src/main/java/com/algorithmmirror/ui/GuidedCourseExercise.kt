@@ -28,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -81,6 +83,8 @@ internal fun GuidedCourseExercise(lesson: CourseLesson, attempt: CourseAttempt, 
             CourseInteraction.TREE_TRAVERSALS -> TreeExercise(scenario, attempt.traceStep, move)
             CourseInteraction.SLIDING_WINDOW -> WindowExercise(scenario, attempt.traceStep, move)
             CourseInteraction.ZERO_ONE_KNAPSACK -> KnapsackExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.PREFIX_SUM -> PrefixSumExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.DIFFERENCE_ARRAY -> DifferenceArrayExercise(scenario, attempt.traceStep, move)
             else -> error("本课使用运行对照")
         }
     }
@@ -218,7 +222,11 @@ internal fun Cells(
                         Text(value, color = if (index in active) Mint else PrimaryText)
                     }
                 } else {
-                    Surface(shape = RoundedCornerShape(8.dp), color = motionColor(if (index >= sortedFrom || index < prefixSize) MintPanel else Ink)) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = motionColor(if (index >= sortedFrom || index < prefixSize) MintPanel else Ink),
+                        modifier = Modifier.clearAndSetSemantics { contentDescription = "下标 $index，值 $value" },
+                    ) {
                         Text(value, Modifier.padding(horizontal = 13.dp, vertical = 9.dp), color = motionColor(if (index in active) Amber else PrimaryText))
                     }
                 }

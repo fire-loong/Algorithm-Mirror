@@ -9,6 +9,7 @@ internal enum class CourseExperiment(val title: String) {
 
 internal enum class CourseTopic(val title: String, val experiments: List<CourseExperiment>) {
     ARRAY("数组与查找", listOf(CourseExperiment.BINARY)),
+    RANGE("区间处理", emptyList()),
     LIST("链表与指针", listOf(CourseExperiment.LINKED)),
     GRAPH("图与路径", listOf(CourseExperiment.BFS, CourseExperiment.DIJKSTRA)),
     LINEAR("栈与队列", emptyList()),
@@ -49,6 +50,7 @@ internal enum class CourseInteraction(
     val operations: List<TrainingChoice>,
     private val referenceOperation: String? = null,
     private val optionalOperation: String? = null,
+    private val requiredIds: Set<String>? = null,
 ) {
     BINARY_BOUNDARY(listOf(TrainingChoice("strict", "运行 left < right"), TrainingChoice("inclusive", "运行 left <= right")), "strict"),
     LINKED_SUCCESSOR(listOf(TrainingChoice("save", "保存后继再改链"), TrainingChoice("omit", "直接改链")), "omit"),
@@ -84,7 +86,16 @@ internal enum class CourseInteraction(
     ZERO_ONE_KNAPSACK(listOf(
         TrainingChoice("sample", "容量 5"), TrainingChoice("tight", "容量 1"),
         TrainingChoice("empty", "空物品"),
-    ), optionalOperation = "empty");
+    ), optionalOperation = "empty"),
+    PREFIX_SUM(listOf(
+        TrainingChoice("sample", "主例 · 半开区间"), TrainingChoice("edges", "边界 · 空区间与端点"),
+        TrainingChoice("negative", "变式 · 负数"), TrainingChoice("repeat", "变式 · 重复查询"),
+    ), optionalOperation = "repeat"),
+    DIFFERENCE_ARRAY(listOf(
+        TrainingChoice("sample", "主例 · 单次更新"), TrainingChoice("boundary", "边界 · r = n"),
+        TrainingChoice("negative", "变式 · 负增量"), TrainingChoice("overlap", "变式 · 重叠更新"),
+        TrainingChoice("single", "变式 · 单元素"), TrainingChoice("empty", "变式 · 空更新"),
+    ), requiredIds = setOf("sample", "boundary", "negative", "overlap"));
 
     val guidedChoice get() = this == LOWER_BOUND || this == TOPOLOGICAL
     val skill get() = when (this) {
@@ -94,11 +105,15 @@ internal enum class CourseInteraction(
         SLIDING_WINDOW -> "窗口收缩"
         ZERO_ONE_KNAPSACK -> "子问题转移"
         GRAPH_OBJECTIVE -> "路径目标"
+        PREFIX_SUM -> "半开区间 · prefix 哨兵"
+        DIFFERENCE_ARRAY -> "差分 · 边界哨兵"
         else -> null
     }
     val connectivity get() = this == UNION_FIND || this == KRUSKAL
     val isTrace: Boolean get() = referenceOperation == null
-    val requiredOperations: List<TrainingChoice> get() = operations.filterNot {
+    val requiredOperations: List<TrainingChoice> get() = if (requiredIds != null) operations.filter {
+        it.id in requiredIds
+    } else operations.filterNot {
         (this == LOWER_BOUND && it.id !in setOf("repeat", "missing")) || it.id == optionalOperation || (this == MIN_HEAP && it.id in setOf("empty", "single"))
     }
 
@@ -127,6 +142,8 @@ internal enum class CourseInteraction(
         TREE_TRAVERSALS -> treeTrace(treeExample, TreeOrder.INORDER).last().visited.joinToString("-") { traversalLabel(it) }
         SLIDING_WINDOW -> windowTrace("abcabcbb").last().best.toString()
         ZERO_ONE_KNAPSACK -> knapsackTrace("sample").last().best.toString()
+        PREFIX_SUM -> rangeSum(prefixTrace("sample").prefix, 1, 4).toString()
+        DIFFERENCE_ARRAY -> differenceTrace("sample").frames.last().values.let { "${it[3]}-${it[4]}" }
         else -> run(checkNotNull(referenceOperation)).answerValue
     }
 
