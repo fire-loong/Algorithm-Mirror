@@ -8,6 +8,7 @@
 - 滑动窗口改为「下标 + 字符」两行单元格：窗口内浅绿、右端琥珀，并为每格补 `contentDescription`（下标、字符、窗口内外），便于读屏。
 - 0-1 背包 DP 表数字改用等宽字体，当前单元格文字用 `AnimatedContent` 渐显，避免答案瞬间出现；`?` 占位与高亮逻辑不变。
 - 二分查找单元格与排序/课程通用 `Cells` 同步接入 `motionColor`。
+- 抽出共享 `NodeGraph`（`NodeGraph.kt`）统一 DFS 与树遍历的节点/边绘制：节点填充与描边走 180 ms 过渡，当前节点相连的边高亮加粗，节点保留「节点 X，值 Y，状态」语义描述。原 `Diagram` 已删除，两课复用同一组件。
 - 正式 Debug / Trial 各 96 项 JVM 测试通过，Lint 各 0 错误、1 条既有 Kotlin 版本提示；Python 64 项（11 项跳过）通过；`verify_mobile.py` 通过。
 - 正式 Debug SHA-256 `0c4e655df0e2e11f40f6147f5e7f667b713ddff234a918cbc577ad1cb7ff3960`（10,418,903 字节）；Trial `ad97102de7188195f060e2d0fa2e121831c7834add902848101df8cf9e6c026c`（7,275,842 字节）。隔离包真机复验窗口/DP 动效、1.5 倍字体与横屏通过。
 
