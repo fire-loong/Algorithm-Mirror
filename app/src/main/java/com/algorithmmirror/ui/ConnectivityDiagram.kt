@@ -1,6 +1,9 @@
 package com.algorithmmirror.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -50,22 +53,32 @@ internal fun ConnectivityDiagram(frame: ConnectivityFrame, edges: List<WeightedE
         val row = indexes.map { if (graph) it / 2 * 2 else forest.path(it).lastIndex }
         val xs = indexes.map { animateDpAsState(width * col[it], label = "横坐标").value }
         val ys = indexes.map { animateDpAsState(step * row[it] + diameter / 2, label = "层级").value }
+        val tints = edges.map { edge ->
+            animateColorAsState(
+                when {
+                    edge in frame.accepted -> Mint
+                    edge in frame.skipped -> Coral
+                    edge == frame.current -> Amber
+                    else -> SecondaryText
+                },
+                tween(StudyStyle.quickMs), label = "边颜色",
+            ).value
+        }
+        val strokes = edges.map { edge ->
+            animateFloatAsState(
+                if (edge == frame.current || edge in frame.accepted) 4f else 1.5f,
+                tween(StudyStyle.quickMs), label = "边宽",
+            ).value
+        }
         Box(Modifier.horizontalScroll(rememberScrollState())) {
             Box(Modifier.width(width).height(diameter + step * 2)
                 .clearAndSetSemantics { contentDescription = description }) {
                 Canvas(Modifier.matchParentSize()) {
                     fun center(i: Int) = Offset(xs[i].toPx(), ys[i].toPx())
                     if (graph) {
-                        edges.forEach { edge ->
-                            val tint = when {
-                                edge in frame.accepted -> Mint
-                                edge in frame.skipped -> Coral
-                                edge == frame.current -> Amber
-                                else -> SecondaryText
-                            }
+                        edges.forEachIndexed { index, edge ->
                             val dashed = if (edge in frame.skipped) PathEffect.dashPathEffect(floatArrayOf(12f, 8f)) else null
-                            val stroke = if (edge == frame.current || edge in frame.accepted) 4.dp else 1.5.dp
-                            drawLine(tint, center(edge.u), center(edge.v), stroke.toPx(), pathEffect = dashed)
+                            drawLine(tints[index], center(edge.u), center(edge.v), strokes[index].dp.toPx(), pathEffect = dashed)
                         }
                     } else for (i in indexes) {
                         val p = forest.parent[i]
@@ -84,9 +97,9 @@ internal fun ConnectivityDiagram(frame: ConnectivityFrame, edges: List<WeightedE
                 indexes.forEach { i ->
                     val active = frame.paths.any { i in it } || frame.current?.let { i == it.u || i == it.v } == true
                     Box(Modifier.offset(xs[i] - diameter / 2, ys[i] - diameter / 2)
-                        .size(diameter).background(if (active) Amber else MintPanel, CircleShape),
+                        .size(diameter).background(motionColor(if (active) Amber else MintPanel), CircleShape),
                         contentAlignment = Alignment.Center) {
-                        Text("$i", color = if (active) Ink else Mint, style = StudyStyle.heading)
+                        Text("$i", color = motionColor(if (active) Ink else Mint), style = StudyStyle.heading)
                     }
                 }
                 edges.forEach { edge ->
@@ -94,7 +107,7 @@ internal fun ConnectivityDiagram(frame: ConnectivityFrame, edges: List<WeightedE
                     val y = (ys[edge.u] + ys[edge.v]) / 2
                     Box(Modifier.offset(x - diameter / 2, y - diameter / 2).size(diameter)
                         .background(Ink, CircleShape), contentAlignment = Alignment.Center) {
-                        Text(edge.weight.toString(), color = if (edge == frame.current) Amber else PrimaryText)
+                        Text(edge.weight.toString(), color = motionColor(if (edge == frame.current) Amber else PrimaryText))
                     }
                 }
             }
