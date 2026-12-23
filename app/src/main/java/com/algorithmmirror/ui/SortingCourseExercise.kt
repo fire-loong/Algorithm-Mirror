@@ -1,10 +1,18 @@
 package com.algorithmmirror.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -14,7 +22,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.algorithmmirror.experiment.InsertionAction
 import com.algorithmmirror.experiment.MergeAction
@@ -54,8 +66,8 @@ internal fun InsertionExercise(scenario: String, savedStep: Int, onStep: (Int, I
         ) { onStep(it, frames.lastIndex) }
         WorkPanel {
             Text("有序前缀与待插入元素", style = MaterialTheme.typography.titleMedium)
-            Cells(frame.values.map { it?.toString() ?: "空位" }, "空数组",
-                active = listOfNotNull(frame.hole, frame.neighbor).toSet(), prefixSize = if (frame.key == null) frame.prefixSize else 0)
+            SortBars(frame.values, active = listOfNotNull(frame.hole, frame.neighbor).toSet(),
+                sortedRange = 0 until if (frame.key == null) frame.prefixSize else 0, empty = "空数组")
             Text("前缀长度 ${frame.prefixSize} · key ${frame.key ?: "—"} · 空位 ${frame.hole ?: "—"}", color = SecondaryText)
             Outcome(detail)
         }
@@ -133,8 +145,8 @@ internal fun PartitionExercise(scenario: String, savedStep: Int, onStep: (Int, I
         ) { onStep(it, frames.lastIndex) }
         WorkPanel {
             Text("小于基准的左区", style = MaterialTheme.typography.titleMedium)
-            Cells(frame.values.map(Int::toString), "空数组", listOfNotNull(frame.scan, frame.pivotIndex).toSet(),
-                prefixSize = frame.boundary)
+            SortBars(frame.values, active = listOfNotNull(frame.scan, frame.pivotIndex).toSet(),
+                sortedRange = 0 until frame.boundary, empty = "空数组")
             Text("基准 ${frame.pivot ?: "—"} · 扫描 ${frame.scan ?: "—"} · 左区边界 ${frame.boundary}", color = SecondaryText)
             Outcome(detail)
         }
@@ -145,6 +157,56 @@ private fun sortInput(scenario: String, sample: List<Int>): List<Int> = when (sc
     "empty" -> emptyList()
     "single" -> listOf(7)
     else -> sample
+}
+
+@Composable
+private fun SortBars(values: List<Int?>, active: Set<Int>, sortedRange: IntRange, empty: String) {
+    if (values.isEmpty()) {
+        Text(empty, Modifier.padding(vertical = 8.dp), color = SecondaryText)
+        return
+    }
+    val peak = values.filterNotNull().maxOrNull()?.coerceAtLeast(1) ?: 1
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        values.forEachIndexed { index, value ->
+            val isActive = index in active
+            val sorted = index in sortedRange
+            val state = when {
+                isActive -> "当前比较或移动"
+                sorted -> "已就位"
+                else -> "待处理"
+            }
+            val fill = motionColor(
+                when {
+                    isActive -> Amber
+                    sorted -> MintPanel
+                    else -> Ink
+                },
+            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.semantics {
+                    contentDescription = "下标 $index，值 ${value ?: "空位"}，$state"
+                },
+            ) {
+                Text(
+                    value?.toString() ?: "空",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isActive) Amber else SecondaryText,
+                )
+                Box(
+                    Modifier.width(30.dp)
+                        .height((14 + 82f * (value ?: 0) / peak).dp)
+                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                        .background(fill),
+                )
+                Text(index.toString(), style = MaterialTheme.typography.labelSmall, color = SecondaryText)
+            }
+        }
+    }
 }
 
 @Composable
