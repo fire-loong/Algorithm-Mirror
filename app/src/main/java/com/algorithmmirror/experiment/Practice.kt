@@ -10,7 +10,7 @@ internal enum class Difficulty(val label: String) {
     ORDER("遍历顺序判断错误"), WINDOW("窗口收缩位置错误"),
     TRANSFER("子问题转移判断错误"), RESTORE("差分还原方向错误"),
     MONOTONE("弹栈条件判断错误"), COIN("硬币组合判断错误"),
-    GREEDY("贪心选择判断错误"),
+    GREEDY("贪心选择判断错误"), BACKTRACK("回溯撤销与分支选择错误"), LCS("二维转移与回溯方向错误"),
     CHECK("理解检查答错"),
 }
 
@@ -392,6 +392,21 @@ internal fun practiceVariant(kind: CourseInteraction, seed: Int): MiniPractice? 
                 numbered(answer, seed, answer + 1, answer + 2), answer.toString(),
                 if (answer < 0) "所有组合都到不了 $amount 元，返回 -1。"
                 else "dp 逐格比较 dp[$amount−coin] + 1，最少 $answer 枚。")
+        }
+        CourseInteraction.BACKTRACK_SUBSETS -> {
+            val input = if (family == 0) subsetExample else subsetPairExample
+            val count = subsetTrace(input).count { it.action == SubsetAction.EMIT }
+            MiniPractice("对 $input 做选 / 不选回溯，共输出多少个子集（含空集）？",
+                numbered(count, seed, count - 2, count - 1), count.toString(),
+                "每个元素都有选与不选两条独立分支，总数是 2^${input.size}，空集也算。")
+        }
+        CourseInteraction.LCS_TABLE -> {
+            val scenario = if (family == 0) "sample" else "repeat"
+            val (a, b) = lcsScenario(scenario)
+            val value = lcsTrace(a, b).last().value
+            MiniPractice("a = $a，b = $b，最长公共子序列的长度是多少？",
+                numbered(value, seed, value + 1, (value - 1).coerceAtLeast(0)), value.toString(),
+                "相等走对角 +1，不等取上 / 左较大值；回溯得到的序列长度必须等于 dp 右下角。")
         }
         CourseInteraction.GREEDY_INTERVALS -> if (family == 0) {
             val x = 1 + Math.floorMod(seed, 4)

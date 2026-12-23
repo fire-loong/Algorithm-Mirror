@@ -30,8 +30,8 @@ private fun rotate(options: List<String>, seed: Int): List<String> {
     return options.drop(shift) + options.take(shift)
 }
 
-/** 由现有确定性轨迹生成步骤练习：6 类交互，每类两种固定 seed 变式。 */
-internal fun stepPractice(kind: CourseInteraction, seed: Int): StepPractice? = when (kind) {
+/** 由现有确定性轨迹生成步骤练习：25 类交互，每类两种固定 seed 变式。 */
+internal fun stepPractice(kind: CourseInteraction, seed: Int): StepPractice = when (kind) {
     CourseInteraction.BINARY_BOUNDARY -> binaryPractice(seed)
     CourseInteraction.MIN_HEAP -> heapPractice(seed)
     CourseInteraction.UNION_FIND -> unionPractice(seed)
@@ -41,7 +41,44 @@ internal fun stepPractice(kind: CourseInteraction, seed: Int): StepPractice? = w
     CourseInteraction.GREEDY_INTERVALS -> greedyPractice(seed)
     CourseInteraction.PREFIX_SUM -> prefixPractice(seed)
     CourseInteraction.DIFFERENCE_ARRAY -> differencePractice(seed)
-    else -> null
+    CourseInteraction.LINKED_SUCCESSOR -> linkedPractice(seed)
+    CourseInteraction.BRACKET_STACK -> bracketPractice(seed)
+    CourseInteraction.FIFO_QUEUE -> fifoPractice(seed)
+    CourseInteraction.BUBBLE_SORT -> bubblePractice(seed)
+    CourseInteraction.INSERTION_SORT -> insertionPractice(seed)
+    CourseInteraction.MERGE_SORT -> mergePractice(seed)
+    CourseInteraction.QUICK_PARTITION -> quickPractice(seed)
+    CourseInteraction.GRAPH_OBJECTIVE -> pathPractice(seed)
+    CourseInteraction.GRAPH_DFS -> dfsPractice(seed)
+    CourseInteraction.TREE_TRAVERSALS -> treePractice(seed)
+    CourseInteraction.KRUSKAL -> kruskalPractice(seed)
+    CourseInteraction.LOWER_BOUND -> boundPractice(seed)
+    CourseInteraction.SLIDING_WINDOW -> windowPractice(seed)
+    CourseInteraction.ZERO_ONE_KNAPSACK -> knapsackPractice(seed)
+    CourseInteraction.BACKTRACK_SUBSETS -> backtrackPractice(seed)
+    CourseInteraction.LCS_TABLE -> lcsPractice(seed)
+}
+
+private fun choiceQuestion(
+    prompt: String,
+    correct: String,
+    wrong: String,
+    hint: String,
+    rotateSeed: Int,
+): PracticeQuestion {
+    val options = rotate(listOf(correct, wrong), rotateSeed)
+    return PracticeQuestion(prompt, options, options.indexOf(correct), hint)
+}
+
+private fun triQuestion(
+    prompt: String,
+    correct: String,
+    others: List<String>,
+    hint: String,
+    rotateSeed: Int,
+): PracticeQuestion {
+    val options = rotate(listOf(correct) + others, rotateSeed)
+    return PracticeQuestion(prompt, options, options.indexOf(correct), hint)
 }
 
 private fun binaryPractice(seed: Int): StepPractice {
@@ -324,4 +361,627 @@ private fun differencePractice(seed: Int): StepPractice {
         )
     }
     return StepPractice(CourseInteraction.DIFFERENCE_ARRAY, seed, differenceCode, steps)
+}
+
+private fun linkedPractice(seed: Int): StepPractice {
+    val preserve = Math.floorMod(seed, 2) == 0
+    val frames = reversalTrace(4, preserve)
+    val steps = frames.mapIndexed { index, frame ->
+        val lost = frame.lost
+        val question = if (frame.action == LinkAction.REWIRE) {
+            choiceQuestion(
+                "把 current.next 改为 previous 后，后续节点还找得到吗？",
+                if (lost.isEmpty()) "能，后继仍然可达" else "会丢失 ${lost.size} 个节点",
+                if (lost.isEmpty()) "会丢失 ${frame.links.size} 个节点" else "仍能访问所有节点",
+                if (preserve) "改链前已把 next 存起来，所以链路不断。"
+                else "没有保存 next，下标 ${lost.joinToString("、")} 已失去入口。",
+                index,
+            )
+        } else null
+        PracticeStep(
+            title = "链表反转 · ${if (preserve) "保存后继" else "不保存后继"}",
+            lines = listOf(
+                "链接：" + frame.links.mapIndexed { node, next -> "$node → ${next ?: "空"}" }.joinToString("  "),
+                "previous = ${frame.previous ?: "空"} · current = ${frame.current ?: "空"} · next = ${frame.next ?: "空"}",
+                if (lost.isEmpty()) "可达节点完整" else "暂时失去入口：${lost.joinToString("、")}",
+            ),
+            codeLine = frame.action.line,
+            text = frame.action.explanation,
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.LINKED_SUCCESSOR, seed, reversalCode(preserve), steps)
+}
+
+private fun bracketPractice(seed: Int): StepPractice {
+    val input = if (Math.floorMod(seed, 2) == 0) bracketExample else "([)]"
+    val frames = bracketTrace(input)
+    val steps = frames.mapIndexed { index, frame ->
+        val question = if (index > 0) {
+            val char = input[frame.consumed - 1]
+            val correct = when (frame.action) {
+                BracketAction.PUSH -> "压入 $char"
+                BracketAction.POP -> "弹出栈顶"
+                else -> "拒绝匹配"
+            }
+            triQuestion(
+                "读到第 ${frame.consumed} 个字符 $char，栈怎么处理？",
+                correct,
+                listOf("压入 $char", "弹出栈顶", "拒绝匹配").filter { it != correct },
+                when (frame.action) {
+                    BracketAction.PUSH -> "左括号只压栈，不判断匹配。"
+                    BracketAction.POP -> "栈顶与 $char 配对，弹出后栈变短。"
+                    BracketAction.EMPTY_STACK -> "栈为空，没有左括号可与右括号匹配。"
+                    else -> "栈顶括号类型不匹配，直接判为不合法。"
+                } + (frame.result?.let { " 结果：${it.label}。" } ?: ""),
+                index,
+            )
+        } else null
+        PracticeStep(
+            title = "括号栈 · 已读 ${frame.consumed} 个字符",
+            lines = listOf(
+                "输入：$input",
+                "栈（底→顶）：${frame.stack.joinToString("").ifEmpty { "空" }}",
+                "结果：${frame.result?.label ?: "进行中"}",
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                BracketAction.START -> "从空栈开始，逐个读取字符。"
+                BracketAction.PUSH -> "左括号入栈。"
+                BracketAction.POP -> "匹配成功，弹出栈顶。"
+                else -> "无法匹配，流程结束。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.BRACKET_STACK, seed, bracketCode, steps)
+}
+
+private fun fifoPractice(seed: Int): StepPractice {
+    val operations = if (Math.floorMod(seed, 2) == 0) fifoBfsExample else fifoEmptyExample
+    val frames = fifoTrace(operations)
+    val steps = frames.mapIndexed { index, frame ->
+        val question = when (frame.action) {
+            FifoAction.DEQUEUE -> choiceQuestion(
+                "队列 ${frame.removed} 已出队后，这次取走了谁？",
+                "队头 ${frame.value}", "队尾", "先到先出，取走的是队头元素。",
+                index,
+            )
+            FifoAction.EMPTY -> choiceQuestion(
+                "空队列执行出队会怎样？", "返回无元素", "取出队尾",
+                "队头指针没有元素可取，返回无元素。",
+                index,
+            )
+            else -> null
+        }
+        PracticeStep(
+            title = "队列 · ${frame.action}",
+            lines = listOf(
+                "队列（头→尾）：${frame.queue.joinToString(" → ").ifEmpty { "空" }}",
+                "已出队：${frame.removed.joinToString(" → ").ifEmpty { "无" }}",
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                FifoAction.START -> "从空队列开始。"
+                FifoAction.ENQUEUE -> "把 ${frame.value} 加到队尾。"
+                FifoAction.DEQUEUE -> "取出队头 ${frame.value}。"
+                FifoAction.EMPTY -> "队列为空，没有元素可取。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.FIFO_QUEUE, seed, fifoCode, steps)
+}
+
+private fun bubblePractice(seed: Int): StepPractice {
+    val values = if (Math.floorMod(seed, 2) == 0) bubbleExample else listOf(3, 1, 2)
+    val frames = bubbleTrace(values)
+    val steps = frames.mapIndexed { index, frame ->
+        val next = frames.getOrNull(index + 1)
+        val question = if (frame.action == BubbleAction.COMPARE) {
+            val swap = next?.action == BubbleAction.SWAP
+            val left = checkNotNull(frame.leftIndex)
+            choiceQuestion(
+                "比较 a[$left] = ${frame.values[left]} 与 a[${left + 1}] = ${frame.values[left + 1]}，要交换吗？",
+                if (swap) "交换" else "不交换",
+                if (swap) "不交换" else "交换",
+                if (swap) "左值更大，交换把大值向右推。" else "左值不大于右值，相等也不交换。",
+                index,
+            )
+        } else null
+        PracticeStep(
+            title = "冒泡 · 第 ${frame.pass} 轮",
+            lines = listOf(
+                "a = ${frame.values.joinToString(", ")}",
+                "比较位置：${frame.leftIndex?.let { "$it 与 ${it + 1}" } ?: "—"} · 已排序从下标 ${frame.sortedFrom} 起",
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                BubbleAction.START -> "从右端开始一轮轮冒泡。"
+                BubbleAction.COMPARE -> "比较相邻元素。"
+                BubbleAction.SWAP -> "交换相邻元素。"
+                BubbleAction.PASS_COMPLETE -> "本轮结束，右端已就位。"
+                BubbleAction.FINISH -> "数组已有序。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.BUBBLE_SORT, seed, bubbleCode, steps)
+}
+
+private fun insertionPractice(seed: Int): StepPractice {
+    val values = if (Math.floorMod(seed, 2) == 0) insertionExample else listOf(3, 1, 2)
+    val frames = insertionTrace(values)
+    val steps = frames.mapIndexed { index, frame ->
+        val next = frames.getOrNull(index + 1)
+        val question = if (frame.action == InsertionAction.COMPARE) {
+            val shift = next?.action == InsertionAction.SHIFT
+            val neighbor = checkNotNull(frame.neighbor)
+            choiceQuestion(
+                "key = ${frame.key}，a[$neighbor] = ${frame.values[neighbor]}，下一步？",
+                if (shift) "右移这个元素" else "停止并插入 key",
+                if (shift) "停止并插入 key" else "右移这个元素",
+                if (shift) "邻居大于 key，要右移腾出空位。" else "邻居不大于 key，key 放在它右边。",
+                index,
+            )
+        } else null
+        PracticeStep(
+            title = "插入排序 · 前缀长度 ${frame.prefixSize}",
+            lines = listOf(
+                "a = ${frame.values.joinToString(", ") { it?.toString() ?: "空位" }}",
+                "key = ${frame.key ?: "—"} · hole = ${frame.hole ?: "—"} · neighbor = ${frame.neighbor ?: "—"}",
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                InsertionAction.START -> "第一个元素自成有序前缀。"
+                InsertionAction.PICK -> "取出 key，留下空位。"
+                InsertionAction.COMPARE -> "与空位左侧元素比较。"
+                InsertionAction.SHIFT -> "右移一格，空位左移。"
+                InsertionAction.INSERT -> "把 key 放入空位。"
+                InsertionAction.FINISH -> "插入排序完成。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.INSERTION_SORT, seed, insertionCode, steps)
+}
+
+private fun mergePractice(seed: Int): StepPractice {
+    val values = if (Math.floorMod(seed, 2) == 0) mergeExample else listOf(2, 1, 3, 4, 1)
+    val frames = mergeTrace(values)
+    val steps = frames.mapIndexed { index, frame ->
+        val next = frames.getOrNull(index + 1)
+        val question = if (frame.action == MergeAction.COMPARE) {
+            val leftFirst = next?.side != MergeSide.RIGHT
+            val run = checkNotNull(frame.run)
+            choiceQuestion(
+                "左首 ${run.left[frame.leftUsed]} 与右首 ${run.right[frame.rightUsed]}，先写谁？",
+                if (leftFirst) "取左首" else "取右首",
+                if (leftFirst) "取右首" else "取左首",
+                if (run.left[frame.leftUsed] == run.right[frame.rightUsed]) "相等时取左首，保证稳定。"
+                else if (leftFirst) "左首更小，先写左首。" else "右首更小，先写右首。",
+                index,
+            )
+        } else null
+        PracticeStep(
+            title = "归并 · 区间 [${frame.start}, ${frame.end})",
+            lines = listOf(
+                "a = ${frame.values.joinToString(", ")}",
+                "左半：${frame.run?.left?.joinToString(", ") ?: "—"} · 右半：${frame.run?.right?.joinToString(", ") ?: "—"}",
+                "leftUsed = ${frame.leftUsed} · rightUsed = ${frame.rightUsed}",
+            ),
+            codeLine = frame.codeLine,
+            text = when (frame.action) {
+                MergeAction.START -> "从整个数组开始分治。"
+                MergeAction.BASE -> "长度不超过 1，直接返回。"
+                MergeAction.SPLIT -> "从中点拆开，先排左右两半。"
+                MergeAction.COMPARE -> "比较两个有序段的首元素。"
+                MergeAction.WRITE -> "写入较小的一侧首元素。"
+                MergeAction.REMAINING -> "一侧用尽，按顺序写出剩余。"
+                MergeAction.MERGED -> "这一区间已经有序。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.MERGE_SORT, seed, mergeCode, steps)
+}
+
+private fun quickPractice(seed: Int): StepPractice {
+    val values = if (Math.floorMod(seed, 2) == 0) partitionExample else listOf(2, 2, 2, 1)
+    val frames = partitionTrace(values)
+    val steps = frames.mapIndexed { index, frame ->
+        val question = if (frame.action == PartitionAction.COMPARE) {
+            val scan = checkNotNull(frame.scan)
+            val pivot = checkNotNull(frame.pivot)
+            val moveLeft = frame.values[scan] < pivot
+            choiceQuestion(
+                "a[$scan] = ${frame.values[scan]} 与基准 $pivot 比较，怎么处理？",
+                if (moveLeft) "换入左区，边界右移" else "留在右区",
+                if (moveLeft) "留在右区" else "换入左区，边界右移",
+                if (moveLeft) "严格小于基准才换入左区。" else "相等或更大都留在右区。",
+                index,
+            )
+        } else null
+        PracticeStep(
+            title = "快速分区 · 边界 ${frame.boundary}",
+            lines = listOf(
+                "a = ${frame.values.joinToString(", ")}",
+                "基准：${frame.pivot ?: "—"} · 扫描下标：${frame.scan ?: "—"}",
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                PartitionAction.START -> "选末尾元素作为基准。"
+                PartitionAction.EMPTY -> "空数组没有可分区元素。"
+                PartitionAction.COMPARE -> "逐个扫描基准之前的元素。"
+                PartitionAction.MOVE_LEFT -> "换入左区，边界右移。"
+                PartitionAction.KEEP_RIGHT -> "留在右区，继续扫描。"
+                PartitionAction.PLACE -> "基准落到最终位置。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.QUICK_PARTITION, seed, partitionCode, steps)
+}
+
+private fun pathPractice(seed: Int): StepPractice {
+    val method = if (Math.floorMod(seed, 2) == 0) GraphMethod.BFS else GraphMethod.DIJKSTRA
+    val graph = pathComparisonGraph()
+    val frames = graphTrace(graph, method)
+    fun distance(value: Long?) = value?.toString() ?: "∞"
+    val steps = frames.mapIndexed { index, frame ->
+        val question = if (frame.action == GraphAction.INSPECT) {
+            val from = checkNotNull(frame.current)
+            val edge = checkNotNull(frame.edge)
+            val to = edge.other(from)
+            val cost = if (method == GraphMethod.BFS) 1L else edge.weight.toLong()
+            val candidate = (frame.distances[from] ?: 0L) + cost
+            val old = frame.distances[to]
+            val improve = old == null || candidate < old
+            choiceQuestion(
+                "边 ${traversalLabel(from)}→${traversalLabel(to)}：候选距离 $candidate，旧值 ${distance(old)}，更新吗？",
+                if (improve) "更新距离并入队" else "保持旧值",
+                if (improve) "保持旧值" else "更新距离并入队",
+                "${method.label}：${method.objective}。候选更短才更新。",
+                index,
+            )
+        } else null
+        PracticeStep(
+            title = "${method.label} · ${method.objective}",
+            lines = listOf(
+                "距离：" + frame.distances.mapIndexed { node, value -> "${traversalLabel(node)}=${distance(value)}" }.joinToString("  "),
+                "队列：" + frame.queue.joinToString("  ") { "${traversalLabel(it.node)}:${it.distance}" }.ifEmpty { "空" },
+                "已确定：${frame.settled.sorted().joinToString("、") { traversalLabel(it) }.ifEmpty { "无" }}",
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                GraphAction.INITIALIZE -> "源点距离为 0，其余为 ∞。"
+                GraphAction.TAKE -> "取出队首 / 距离最小的节点。"
+                GraphAction.SKIP_OUTDATED -> "这是过期入队记录，跳过。"
+                GraphAction.INSPECT -> "检查一条出边。"
+                GraphAction.IMPROVE -> "距离被更新，重新入队。"
+                GraphAction.FINISH -> "路径：${frame.path.joinToString(" → ") { traversalLabel(it) }.ifEmpty { "不可达" }}"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.GRAPH_OBJECTIVE, seed, graphCode(method), steps)
+}
+
+private fun dfsPractice(seed: Int): StepPractice {
+    val graph = if (Math.floorMod(seed, 2) == 0) dfsExample
+    else DfsGraph(values = listOf(1, 2, 3), edges = listOf(0 to 1))
+    val frames = dfsTrace(graph)
+    val steps = frames.mapIndexed { index, frame ->
+        val question = when (frame.action) {
+            DfsAction.CHOOSE -> {
+                val neighbor = checkNotNull(frame.neighbor)
+                choiceQuestion(
+                    "${traversalLabel(checkNotNull(frame.node))} 的邻居 ${traversalLabel(neighbor)} 还没访问，下一步？",
+                    "递归访问 ${traversalLabel(neighbor)}", "跳过它并返回",
+                    "邻居按编号顺序处理，未访问就递归进入。",
+                    index,
+                )
+            }
+            DfsAction.RETURN -> choiceQuestion(
+                "${traversalLabel(checkNotNull(frame.node))} 返回后，栈顶是谁？",
+                frame.stack.lastOrNull()?.let { traversalLabel(it) } ?: "栈为空",
+                "继续访问新节点",
+                "递归返回只回到调用者，不会自动访问新节点。",
+                index,
+            )
+            else -> null
+        }
+        PracticeStep(
+            title = "DFS · 已访问 ${frame.visited.size} 个节点",
+            lines = listOf(
+                "访问顺序：${frame.visited.joinToString(" → ") { traversalLabel(it) }.ifEmpty { "无" }}",
+                "递归栈：${frame.stack.joinToString(" → ") { traversalLabel(it) }.ifEmpty { "空" }}",
+                "节点值：" + graph.values.mapIndexed { node, value -> "${traversalLabel(node)}=$value" }.joinToString("  "),
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                DfsAction.START -> "从源点出发，递归访问。"
+                DfsAction.EMPTY -> "空图没有源点。"
+                DfsAction.ENTER -> "进入节点并标记已访问。"
+                DfsAction.CHOOSE -> "选择下一个未访问邻居。"
+                DfsAction.SKIP -> "邻居已访问，跳过避免重复。"
+                DfsAction.RETURN -> "当前分支结束，返回上一层。"
+                DfsAction.FINISH -> "DFS 结束。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.GRAPH_DFS, seed, dfsCode, steps)
+}
+
+private fun treePractice(seed: Int): StepPractice {
+    val order = if (Math.floorMod(seed, 2) == 0) TreeOrder.INORDER else TreeOrder.POSTORDER
+    val frames = treeTrace(treeExample, order)
+    val steps = frames.mapIndexed { index, frame ->
+        val question = if (frame.action == TreeAction.VISIT) {
+            val node = checkNotNull(frame.node)
+            val previous = frame.visited.dropLast(1).lastOrNull()?.let { traversalLabel(it) } ?: "根节点"
+            triQuestion(
+                "${order.label}遍历，此时记录哪个节点？",
+                traversalLabel(node.id),
+                listOf(previous, "栈顶").filter { it != traversalLabel(node.id) }.distinct().take(2),
+                when (order) {
+                    TreeOrder.PREORDER -> "前序：根、左、右。"
+                    TreeOrder.INORDER -> "中序：左、根、右。"
+                    TreeOrder.POSTORDER -> "后序：左、右、根。"
+                },
+                index,
+            )
+        } else null
+        PracticeStep(
+            title = "${order.label}遍历 · 已记录 ${frame.visited.size} 个",
+            lines = listOf(
+                "已记录：${frame.visited.joinToString(" → ") { traversalLabel(it) }.ifEmpty { "无" }}",
+                "递归栈：${frame.stack.joinToString(" → ") { traversalLabel(it) }.ifEmpty { "空" }}",
+                "当前节点：${frame.node?.let { "${traversalLabel(it.id)}（值 ${it.value}）" } ?: "无"}",
+            ),
+            codeLine = frame.codeLine,
+            text = when (frame.action) {
+                TreeAction.START -> "从根节点开始${order.label}遍历。"
+                TreeAction.EMPTY -> "空树没有可访问节点。"
+                TreeAction.ENTER -> "进入节点，尚未记录。"
+                TreeAction.LEFT -> "先处理左子树。"
+                TreeAction.RIGHT -> "再处理右子树。"
+                TreeAction.VISIT -> "按${order.label}顺序记录当前节点。"
+                TreeAction.RETURN, TreeAction.FINISH -> "返回上一层 / 遍历结束。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.TREE_TRAVERSALS, seed, treeCode(order), steps)
+}
+
+private fun kruskalPractice(seed: Int): StepPractice {
+    val scenario = if (Math.floorMod(seed, 2) == 0) "tree" else "forest"
+    val trace = spanningLesson(scenario)
+    val steps = trace.frames.mapIndexed { index, frame ->
+        val question = frame.question?.let { merge ->
+            val edge = frame.current
+            choiceQuestion(
+                "边 ${edge?.u}–${edge?.v}（权 ${edge?.weight}）：接受还是跳过？",
+                if (merge.joins) "接受这条边" else "跳过这条边",
+                if (merge.joins) "跳过这条边" else "接受这条边",
+                merge.reason,
+                index,
+            )
+        }
+        PracticeStep(
+            title = "Kruskal · 已选 ${frame.accepted.size} 条边",
+            lines = listOf(
+                "连通块：${frame.forest.components}",
+                "已选：${frame.accepted.joinToString("、") { "${it.u}–${it.v}(${it.weight})" }.ifEmpty { "无" }}",
+                "总权重：${frame.total} · 已跳过：${frame.skipped.size} 条",
+            ),
+            codeLine = frame.line,
+            text = frame.text,
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.KRUSKAL, seed, kruskalCode, steps)
+}
+
+private fun boundPractice(seed: Int): StepPractice {
+    val case = boundCases.getValue(if (Math.floorMod(seed, 2) == 0) "repeat" else "missing")
+    val steps = case.steps.mapIndexed { index, step ->
+        val question = if (step.mid != null) {
+            val goRight = step.moveLeftBoundary
+            choiceQuestion(
+                "a[${step.mid}] = ${case.values[step.mid]}，目标 ${case.target}，边界怎么移动？",
+                if (goRight) "lo = mid + 1" else "hi = mid",
+                if (goRight) "hi = mid" else "lo = mid + 1",
+                if (goRight) "a[mid] < target，答案只能在右侧。"
+                else "a[mid] ≥ target，mid 本身仍可能是答案，所以 hi = mid。",
+                index,
+            )
+        } else null
+        PracticeStep(
+            title = "lower_bound · lo=${step.lo} hi=${step.hi}",
+            lines = listOf(
+                "a = ${case.values.joinToString(", ").ifEmpty { "空数组" }} · 目标 ${case.target}",
+                "mid = ${step.mid ?: "循环结束"}",
+                if (step.mid == null) "答案下标：${case.answer}" else "半开区间 [${step.lo}, ${step.hi})",
+            ),
+            codeLine = when {
+                step.mid == null -> 5
+                step.moveLeftBoundary -> 3
+                else -> 4
+            },
+            text = if (step.mid == null) "循环结束，lo 就是答案。" else "取中点并比较，缩小区间。",
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.LOWER_BOUND, seed, boundCode, steps)
+}
+
+private fun windowPractice(seed: Int): StepPractice {
+    val input = if (Math.floorMod(seed, 2) == 0) "abcabcbb" else "pwwkew"
+    val frames = windowTrace(input)
+    val steps = frames.mapIndexed { index, frame ->
+        val question = if (frame.action == WindowAction.DUPLICATE) {
+            val previous = checkNotNull(frame.previous)
+            choiceQuestion(
+                "right=${frame.right} 的字符在窗口内重复（上次在 $previous），left 移到哪？",
+                "left = ${previous + 1}", "left = $previous",
+                "要排除重复字符，left 必须越过上次出现位置，而不是停在它上面。",
+                index,
+            )
+        } else null
+        PracticeStep(
+            title = "滑动窗口 · best = ${frame.best}",
+            lines = listOf(
+                "输入：${frame.input}",
+                "left=${frame.left} · right=${frame.right} · 窗口=${frame.window.ifEmpty { "空" }}",
+                "上次重复位置：${frame.previous ?: "无"}",
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                WindowAction.START -> "从空窗口开始扩展。"
+                WindowAction.EXTEND -> "没有重复，扩展窗口并更新 best。"
+                WindowAction.DUPLICATE -> "发现重复，需要移动左边界。"
+                WindowAction.SHRINK -> "左边界越过重复位置。"
+                WindowAction.FINISH -> "best 就是最长无重复子串长度。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.SLIDING_WINDOW, seed, windowCode, steps)
+}
+
+private fun knapsackPractice(seed: Int): StepPractice {
+    val scenario = if (Math.floorMod(seed, 2) == 0) "sample" else "tight"
+    val frames = knapsackTrace(scenario)
+    val steps = frames.mapIndexed { index, frame ->
+        val item = frame.items.getOrNull(frame.row - 1)
+        val question = if (frame.action == KnapsackAction.CELL) {
+            if (frame.take == null) choiceQuestion(
+                "物品 ${frame.row} 重 ${item?.weight}，容量 ${frame.capacity}，能取吗？",
+                "装不下，沿用上一行", "取这个物品",
+                "物品重量超过当前容量，take 分支不存在。",
+                index,
+            ) else {
+                val take = checkNotNull(frame.take) > frame.skip
+                choiceQuestion(
+                    "物品 ${frame.row}（重 ${item?.weight} 值 ${item?.value}），容量 ${frame.capacity}：take=${frame.take}，skip=${frame.skip}，选谁？",
+                    if (take) "取这个物品" else "不取，沿用上一行",
+                    if (take) "不取，沿用上一行" else "取这个物品",
+                    "dp[i][c] = max(skip, take)，取较大者。",
+                    index,
+                )
+            }
+        } else null
+        PracticeStep(
+            title = "01 背包 · 行 ${frame.row} 容量 ${frame.capacity}",
+            lines = listOf(
+                "容量上限：${frame.limit} · 物品数：${frame.items.size}",
+                "skip=${frame.skip} · take=${frame.take ?: "不可选"} · 当前最优=${frame.best}",
+                "本行：" + (frame.table.getOrNull(frame.row)?.joinToString(", ") { it?.toString() ?: "—" } ?: "未填写"),
+            ),
+            codeLine = frame.codeLine,
+            text = when (frame.action) {
+                KnapsackAction.START -> "第 0 行表示没有物品，全为 0。"
+                KnapsackAction.CELL -> "只比较取与不取两种选择。"
+                KnapsackAction.FINISH -> "右下角就是答案。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.ZERO_ONE_KNAPSACK, seed, knapsackCode, steps)
+}
+
+private fun backtrackPractice(seed: Int): StepPractice {
+    val input = if (Math.floorMod(seed, 2) == 0) subsetExample else subsetPairExample
+    val frames = subsetTrace(input)
+    fun chosenText(values: List<Int>) = values.joinToString(", ", "[", "]")
+    val steps = frames.mapIndexed { index, frame ->
+        val question = when (frame.action) {
+            SubsetAction.TAKE -> choiceQuestion(
+                "选入 ${input[frame.depth]} 后，chosen 变成什么？",
+                "chosen = ${chosenText(frame.chosen)}",
+                "chosen = ${chosenText(frame.chosen.dropLast(1))}",
+                "选分支先把当前元素加入 chosen，再进入下一层。",
+                index,
+            )
+            SubsetAction.BACKTRACK -> choiceQuestion(
+                "递归返回到深度 ${frame.depth}，撤销之后 chosen 是什么？",
+                "chosen = ${chosenText(frame.chosen)}",
+                "chosen = ${chosenText(frame.chosen + input[frame.depth])}",
+                "撤销与选入成对：移除 input[${frame.depth}]，恢复进入本层前的状态。",
+                index,
+            )
+            else -> null
+        }
+        PracticeStep(
+            title = "回溯子集 · 深度 ${frame.depth}",
+            lines = listOf(
+                "输入：${chosenText(input)}",
+                "chosen = ${chosenText(frame.chosen)}",
+                "已输出 ${frame.emitted.size} 个子集（含空集）",
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                SubsetAction.START -> "从深度 0 开始，chosen 为空。"
+                SubsetAction.DECIDE -> "对 input[${frame.depth}] 做选 / 不选分支。"
+                SubsetAction.TAKE -> "选入当前元素并递归。"
+                SubsetAction.BACKTRACK -> "递归返回，撤销选择。"
+                SubsetAction.SKIP -> "走不选分支。"
+                SubsetAction.EMIT -> "输出子集 ${chosenText(frame.chosen)}。"
+                SubsetAction.FINISH -> "共 ${frame.emitted.size} 个子集，等于 2^${input.size}。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.BACKTRACK_SUBSETS, seed, subsetCode, steps)
+}
+
+private fun lcsPractice(seed: Int): StepPractice {
+    val (a, b) = lcsScenario(if (Math.floorMod(seed, 2) == 0) "sample" else "repeat")
+    val frames = lcsTrace(a, b)
+    val steps = frames.mapIndexed { index, frame ->
+        val question = when (frame.action) {
+            LcsAction.CELL -> {
+                val match = frame.match
+                choiceQuestion(
+                    "a[${frame.row - 1}] = ${a[frame.row - 1]}，b[${frame.col - 1}] = ${b[frame.col - 1]}，dp[${frame.row}][${frame.col}] 怎么填？",
+                    if (match) "对角 +1，填 ${frame.value}" else "取上 / 左较大值，填 ${frame.value}",
+                    if (match) "取上 / 左较大值，填 ${(frame.value - 1).coerceAtLeast(0)}"
+                    else "对角 +1，填 ${frame.value + 1}",
+                    if (match) "两个字符相等，dp[i][j] = dp[i-1][j-1] + 1。"
+                    else "字符不同，不能走对角，只能取上方或左方的较大值。",
+                    index,
+                )
+            }
+            LcsAction.BACKTRACK -> choiceQuestion(
+                "回溯到 (${frame.row}, ${frame.col})，下一步往哪走？",
+                if (frame.match) "走对角并记录字符" else "走向较大邻居，并列时向上",
+                if (frame.match) "直接向上跳过字符" else "走对角并记录字符",
+                if (frame.match) "相等字符一定属于这个最优解，记录后两个下标都减一。"
+                else "不等时保留较大的邻居；并列时向上，保证结果唯一可复现。",
+                index,
+            )
+            else -> null
+        }
+        PracticeStep(
+            title = "LCS · dp[${frame.row}][${frame.col}]",
+            lines = listOf(
+                "a = ${a.ifEmpty { "空串" }} · b = ${b.ifEmpty { "空串" }}",
+                "当前值：${frame.value} · 已回溯序列：${frame.collected.ifEmpty { "无" }}",
+            ) + frame.table.mapIndexed { row, values ->
+                "行 $row：" + values.joinToString(" ") { it?.toString() ?: "·" }
+            },
+            codeLine = frame.codeLine,
+            text = when (frame.action) {
+                LcsAction.START -> "第 0 行与第 0 列都是 0。"
+                LcsAction.CELL -> if (frame.match) "字符相等，对角 +1。" else "字符不等，取上 / 左较大值。"
+                LcsAction.BACKTRACK -> if (frame.match) "走对角并记录公共字符。" else "走向较大邻居，并列时向上。"
+                LcsAction.FINISH -> "长度 ${frame.value} · 子序列 ${frame.collected.ifEmpty { "为空" }}"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.LCS_TABLE, seed, lcsCode, steps)
 }

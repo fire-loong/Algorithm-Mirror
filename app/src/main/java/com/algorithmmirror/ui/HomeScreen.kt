@@ -88,7 +88,7 @@ internal fun HomeScreen(
                     Text("开启后按到期复习、未解决错因和先修关系安排 2–3 个短任务。", color = SecondaryText)
                 }
             }
-            EntryCard("课程目录", "23 门微课与完整实验", onCatalog)
+            EntryCard("课程目录", "25 门微课与完整实验", onCatalog)
             EntryCard("本机题面", "拍照、图片或 PDF，经确认后云端识别与校对", onProblem)
             Text("实验与训练", style = MaterialTheme.typography.titleMedium)
             WorkPanel {
@@ -164,13 +164,13 @@ private fun TodayPathPanel(
     onDisable: () -> Unit,
 ) {
     val active = path.next(done)
-    val finished = path.tasks.count { it.id in done }
+    val finished = path.finishedCount(done)
     WorkPanel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("今日路径", style = StudyStyle.heading, modifier = Modifier.weight(1f))
             Text("$finished / ${path.tasks.size}", color = SecondaryText)
         }
-        Text("约 ${path.minutes} 分钟 · 按到期复习、错因和先修关系安排", style = StudyStyle.caption, color = SecondaryText)
+        Text("约 ${path.minutes} 分钟 · 到期复习 → 没掌握 → 错因 → 继续练习 → 先修就绪", style = StudyStyle.caption, color = SecondaryText)
         if (path.tasks.isEmpty()) {
             Text("当前没有待安排任务，可以去复习或自由练习。", color = SecondaryText)
         }
@@ -184,7 +184,7 @@ private fun TodayPathPanel(
             }
             Surface(
                 onClick = { onTask(task) },
-                enabled = !isDone && !isSkipped,
+                enabled = !isDone && !isSkipped && !path.paused,
                 color = if (task == active) Panel else Color.Transparent,
                 shape = StudyStyle.panel,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)

@@ -142,6 +142,8 @@ private fun LessonBody(
     val difference = lesson.interaction == CourseInteraction.DIFFERENCE_ARRAY
     val monotonic = lesson.interaction == CourseInteraction.MONOTONIC_STACK
     val coin = lesson.interaction == CourseInteraction.COIN_CHANGE
+    val backtrack = lesson.interaction == CourseInteraction.BACKTRACK_SUBSETS
+    val lcs = lesson.interaction == CourseInteraction.LCS_TABLE
     Column {
         Text(lesson.title, style = MaterialTheme.typography.titleLarge)
         Text(lesson.objective, style = StudyStyle.caption, color = StudyStyle.active)
@@ -195,8 +197,10 @@ private fun LessonBody(
             if (links || guided) "完成主场景和变式后再作答。" else if (heap) "任选一个数完成插入，再完成取出最小值。" else if (lesson.interaction.isTrace) "完成常规场景和边界场景后再作答。" else "先运行两种操作，再选择答案。",
             color = SecondaryText,
         )
-        if (attempt.answer != null && !attempt.completed(lesson) && (links || guided || prefix || difference || monotonic || coin)) {
+        if (attempt.answer != null && !attempt.completed(lesson) && (links || guided || prefix || difference || monotonic || coin || backtrack || lcs)) {
             val hint = when {
+                backtrack -> "每个元素都有选与不选两条分支；空集也算一个子集，所以是 2^n，不是阶乘。"
+                lcs -> "字符相等走对角 +1；不等取上方或左方较大值。回溯时并列向上。"
                 prefix -> "prefix[4] − prefix[1] = 9 − 3 = 6；半开区间 [1, 4) 不包含下标 4。"
                 difference -> "r = 4 表示到下标 3 为止，a[4] 保持 5 不变。"
                 monotonic -> "答案只看右侧且必须严格更大：5 属于 2，3 的右侧是 4。"
@@ -257,6 +261,10 @@ private fun LessonBody(
             CourseInteraction.DIFFERENCE_ARRAY -> CourseInteraction.PREFIX_SUM to "回看 · 前缀和"
             CourseInteraction.MONOTONIC_STACK -> CourseInteraction.COIN_CHANGE to "下一课 · 零钱兑换"
             CourseInteraction.COIN_CHANGE -> CourseInteraction.ZERO_ONE_KNAPSACK to "回看 · 0-1 背包"
+            CourseInteraction.TREE_TRAVERSALS -> CourseInteraction.BACKTRACK_SUBSETS to "下一课 · 回溯子集"
+            CourseInteraction.BACKTRACK_SUBSETS -> CourseInteraction.TREE_TRAVERSALS to "回看 · 树的遍历"
+            CourseInteraction.ZERO_ONE_KNAPSACK -> CourseInteraction.LCS_TABLE to "下一课 · 最长公共子序列"
+            CourseInteraction.LCS_TABLE -> CourseInteraction.COIN_CHANGE to "回看 · 零钱兑换"
             else -> null
         }
         related?.let { (kind, label) -> TextButton(onClick = { onRelated(kind) }) { Text(label) } }

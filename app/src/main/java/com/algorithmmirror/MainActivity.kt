@@ -49,6 +49,7 @@ import com.algorithmmirror.experiment.buildTodayPath
 import com.algorithmmirror.experiment.evaluateExamples
 import com.algorithmmirror.experiment.loadCourseLessons
 import com.algorithmmirror.experiment.localReviewDay
+import com.algorithmmirror.experiment.pathEntry
 import com.algorithmmirror.experiment.restoreTodayPath
 import com.algorithmmirror.ui.BinaryLab
 import com.algorithmmirror.ui.CourseCatalog
@@ -133,6 +134,7 @@ private fun MirrorApp(
     var courseLab by rememberSaveable { mutableStateOf<CourseExperiment?>(null) }
     var catalogOpen by rememberSaveable { mutableStateOf(false) }
     var lessonId by rememberSaveable { mutableStateOf<String?>(null) }
+    var practiceFocus by rememberSaveable { mutableStateOf<String?>(null) }
     var reviewOpen by rememberSaveable { mutableStateOf(false) }
     var reviewLessonId by rememberSaveable { mutableStateOf<String?>(null) }
     var reviewResult by rememberSaveable { mutableStateOf<String?>(null) }

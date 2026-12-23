@@ -1,7 +1,17 @@
 package com.algorithmmirror.experiment
 
 internal enum class PathKind(val label: String) {
-    REVIEW("到期复习"), FIX("错因修正"), CONTINUE("继续学习"), READY("先修就绪"),
+    REVIEW("到期复习"), RETRY("没掌握"), FIX("错因修正"),
+    PRACTICE("继续练习"), CONTINUE("继续学习"), READY("先修就绪"),
+}
+
+/** 路径任务入口：复习进复习页，错因与手动继续练习优先进步骤练习，其余进课程主例。 */
+internal enum class PathEntry { REVIEW, PRACTICE, LESSON }
+
+internal fun pathEntry(task: PathTask, due: Boolean): PathEntry = when {
+    task.kind == PathKind.REVIEW && due -> PathEntry.REVIEW
+    task.kind == PathKind.FIX || task.kind == PathKind.PRACTICE -> PathEntry.PRACTICE
+    else -> PathEntry.LESSON
 }
 
 internal data class PathTask(val lesson: CourseLesson, val kind: PathKind, val reason: String) {
@@ -21,7 +31,11 @@ internal data class TodayPath(
     fun pending(done: Set<String>): List<PathTask> =
         tasks.filter { it.lesson.id !in done && it.lesson.id !in skipped }
 
-    fun next(done: Set<String>): PathTask? = pending(done).firstOrNull()
+    /** 暂停期间没有可推进任务：不能继续，也不能跳过；恢复后按原顺序接着走。 */
+    fun next(done: Set<String>): PathTask? = if (paused) null else pending(done).firstOrNull()
+
+    /** 顶部进度：已完成与已跳过都计入，保证跳过状态与进度一致。 */
+    fun finishedCount(done: Set<String>): Int = tasks.count { it.id in done || it.id in skipped }
 
     fun indexOf(task: PathTask): Int = tasks.indexOfFirst { it.lesson.id == task.lesson.id }
 
@@ -87,8 +101,8 @@ internal fun requireDependencies(lessons: List<CourseLesson>) {
 }
 
 /**
- * 生成 2–3 项今日路径：到期复习 → 未解决错因 → 已开始的课 → 先修就绪的新课。
- * 已掌握课程不进入路径；同一课只出现一次；没有建议开关时返回 null。
+ * 生成 2–3 项今日路径：到期复习 → 手动没掌握 → 未解决错因 → 手动继续练习 → 已开始的课 → 先修就绪的新课。
+ * 已掌握课程不进入路径；手动状态与错因任务也受先修阻塞约束；同一课只出现一次；没有建议开关时返回 null。
  */
 internal fun buildTodayPath(
     lessons: List<CourseLesson>,
@@ -115,13 +129,17 @@ internal fun buildTodayPath(
     fun add(lesson: CourseLesson, kind: PathKind, reason: String) {
         if (picked.add(lesson.id)) tasks += PathTask(lesson, kind, reason)
     }
+    fun manual(lesson: CourseLesson) = attempt(lesson).evidence.manual
+    fun eligible(lesson: CourseLesson) = !mastered(lesson) && ready(lesson)
 
     review.due(lessons, today).filterNot(::mastered).forEach { lesson ->
         add(lesson, PathKind.REVIEW, "到期复习：先独立回忆，再核对步骤。")
     }
+    lessons.filter { manual(it) == SkillState.REVIEW && eligible(it) }.forEach { lesson ->
+        add(lesson, PathKind.RETRY, "你标记了没掌握：先重走主例，再用换题练习核对。")
+    }
     lessons.filter { lesson ->
-        val issue = attempt(lesson).evidence.unresolved
-        issue != null && !mastered(lesson)
+        attempt(lesson).evidence.unresolved != null && eligible(lesson)
     }.sortedByDescending { lesson ->
         val evidence = attempt(lesson).evidence
         evidence.unresolved?.let { evidence.wrong[it] } ?: 0
@@ -129,6 +147,9 @@ internal fun buildTodayPath(
         val evidence = attempt(lesson).evidence
         val issue = checkNotNull(evidence.unresolved)
         add(lesson, PathKind.FIX, "${issue.label} ${evidence.wrong[issue] ?: 1} 次未纠正，先改写这一步。")
+    }
+    lessons.filter { manual(it) == SkillState.LEARNING && eligible(it) }.forEach { lesson ->
+        add(lesson, PathKind.PRACTICE, "你标记了继续练习：优先进入轨迹步骤练习。")
     }
     lessons.filter { lesson ->
         started(lesson) && !attempt(lesson).completed(lesson) && !mastered(lesson) && ready(lesson)

@@ -7,14 +7,30 @@
       "title": "二分查找的单元素边界",
       "category": "ARRAY",
       "objective": "判断闭区间只剩一个位置时是否需要比较。",
-      "prerequisites": ["有序数组", "从零开始的下标"],
+      "prerequisites": [
+        "有序数组",
+        "从零开始的下标"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 2,
       "explanation": "在严格递增数组 [5] 中查找 5。闭区间的左右端点都包含在候选范围内。分别运行两个循环条件，观察唯一的候选位置是否被比较。",
       "interactionType": "BINARY_BOUNDARY",
       "check": {
         "prompt": "在 [5] 中查找 5，若采用 left < right 且循环结束后没有额外检查，程序会返回什么？",
-        "options": [{"id": "0", "label": "0"}, {"id": "-1", "label": "-1"}, {"id": "1", "label": "1"}],
+        "options": [
+          {
+            "id": "0",
+            "label": "0"
+          },
+          {
+            "id": "-1",
+            "label": "-1"
+          },
+          {
+            "id": "1",
+            "label": "1"
+          }
+        ],
         "basis": "初始 left 和 right 都是 0。严格小于跳过循环，闭区间条件则会比较下标 0。"
       },
       "source": "算法镜原创 · 内置二分查找单元素实验",
@@ -27,7 +43,10 @@
       "title": "前缀和与区间查询",
       "category": "RANGE",
       "objective": "用 prefix[0] 哨兵和半开区间一次求出区间和。",
-      "prerequisites": ["数组与下标", "循环累加"],
+      "prerequisites": [
+        "数组与下标",
+        "循环累加"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 2,
       "explanation": "在 [3,1,4,1,5] 上先建 prefix[0..5] = [0,3,4,8,9,14]。逐一预测每个 prefix 值，再选出半开区间 [l, r) 的答案。prefix[0] = 0 让 l = 0 时也不用特判。",
@@ -35,9 +54,18 @@
       "check": {
         "prompt": "数组 [3,1,4,1,5] 的前缀和为 [0,3,4,8,9,14]。查询半开区间 [1,4) 的和是多少？",
         "options": [
-          {"id": "6", "label": "6"},
-          {"id": "9", "label": "9，prefix[4] 的值"},
-          {"id": "11", "label": "11，把下标 4 也算进去"}
+          {
+            "id": "6",
+            "label": "6"
+          },
+          {
+            "id": "9",
+            "label": "9，prefix[4] 的值"
+          },
+          {
+            "id": "11",
+            "label": "11，把下标 4 也算进去"
+          }
         ],
         "basis": "半开区间 [1,4) 只包含下标 1、2、3：1 + 4 + 1 = 6。prefix[4] − prefix[1] = 9 − 3 = 6；若把下标 4 也算进去会得到 11。"
       },
@@ -51,17 +79,31 @@
       "title": "差分数组与区间更新",
       "category": "RANGE",
       "objective": "用两次单点修改完成一次区间加法，并处理 r = n 哨兵。",
-      "prerequisites": ["数组与下标", "前缀和与区间查询"],
-      "prerequisiteIds": ["prefix-range-sum"],
+      "prerequisites": [
+        "数组与下标",
+        "前缀和与区间查询"
+      ],
+      "prerequisiteIds": [
+        "prefix-range-sum"
+      ],
       "estimatedMinutes": 3,
       "explanation": "数组 [2,4,1,3,5] 的差分是 [2,2,−3,2,2,0]。对 [1,4) 加 3 只需 diff[1] += 3、diff[4] −= 3，再前缀累加还原。r = n 时仍写哨兵 diff[n]，它不参与还原。",
       "interactionType": "DIFFERENCE_ARRAY",
       "check": {
         "prompt": "数组 [2,4,1,3,5]，对 [1,4) 加 3 后，a[3] 与 a[4] 分别是多少？",
         "options": [
-          {"id": "6-5", "label": "a[3] = 6，a[4] = 5"},
-          {"id": "6-8", "label": "a[3] = 6，a[4] = 8"},
-          {"id": "3-5", "label": "a[3] = 3，a[4] = 5"}
+          {
+            "id": "6-5",
+            "label": "a[3] = 6，a[4] = 5"
+          },
+          {
+            "id": "6-8",
+            "label": "a[3] = 6，a[4] = 8"
+          },
+          {
+            "id": "3-5",
+            "label": "a[3] = 3，a[4] = 5"
+          }
         ],
         "basis": "半开区间 [1,4) 覆盖下标 1、2、3，a[3] 由 3 变为 6；右端点 4 不包含，a[4] 保持 5。差分在 diff[1] 加 3、diff[4] 减 3 后前缀累加即可。"
       },
@@ -75,14 +117,30 @@
       "title": "链表反转要保存后继",
       "category": "LIST",
       "objective": "在第一次改链前保留通往未处理节点的指针。",
-      "prerequisites": ["单向链表", "next 指针"],
+      "prerequisites": [
+        "单向链表",
+        "next 指针"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 2,
       "explanation": "初始链表为 2 → 5 → 8 → 11，previous 为空，current 指向 2。第一次改链会让节点 2 指向 previous。试着分别保留和省略保存步骤，比较还能访问哪些节点。",
       "interactionType": "LINKED_SUCCESSOR",
       "check": {
         "prompt": "直接改链且没有其他引用时，第一次改链后有几个原节点无法从当前指针集合访问？",
-        "options": [{"id": "0", "label": "0 个"}, {"id": "1", "label": "1 个"}, {"id": "3", "label": "3 个"}],
+        "options": [
+          {
+            "id": "0",
+            "label": "0 个"
+          },
+          {
+            "id": "1",
+            "label": "1 个"
+          },
+          {
+            "id": "3",
+            "label": "3 个"
+          }
+        ],
         "basis": "直接改链会覆盖通往节点 5 的引用。节点 5、8、11 都随这条引用失去访问路径。"
       },
       "source": "算法镜原创 · 内置链表反转实验",
@@ -95,14 +153,32 @@
       "title": "BFS 与 Dijkstra 的路径目标",
       "category": "GRAPH",
       "objective": "区分经过边数最少与经过边的权重和最小。",
-      "prerequisites": ["顶点与边", "非负边权"],
-      "prerequisiteIds": ["queue-fifo"],
+      "prerequisites": [
+        "顶点与边",
+        "非负边权"
+      ],
+      "prerequisiteIds": [
+        "queue-fifo"
+      ],
       "estimatedMinutes": 3,
       "explanation": "在同一张无向图中从 A 到 B。边权为 A—B = 9、A—C = 1、C—B = 1。分别运行两种算法，比较路径的边数和权重和。",
       "interactionType": "GRAPH_OBJECTIVE",
       "check": {
         "prompt": "在这张图中，如果目标是从 A 到 B 的权重和最小，应选哪条路径？",
-        "options": [{"id": "A-B", "label": "A → B"}, {"id": "A-C-B", "label": "A → C → B"}, {"id": "A-C", "label": "A → C"}],
+        "options": [
+          {
+            "id": "A-B",
+            "label": "A → B"
+          },
+          {
+            "id": "A-C-B",
+            "label": "A → C → B"
+          },
+          {
+            "id": "A-C",
+            "label": "A → C"
+          }
+        ],
         "basis": "BFS 按边数比较，直达只用 1 条边。非负权 Dijkstra 找到经 C 的路径，权重和为 1 + 1 = 2。"
       },
       "source": "算法镜原创 · 内置三节点图实验",
@@ -115,14 +191,29 @@
       "title": "栈顶操作与括号匹配",
       "category": "LINEAR",
       "objective": "用栈顶核对右括号，并识别空栈边界。",
-      "prerequisites": ["括号对"],
+      "prerequisites": [
+        "括号对"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 2,
       "explanation": "从左到右读括号。左括号压栈，右括号只能匹配栈顶。先完成 ([])，再尝试让 ] 成为输入的第一个字符。",
       "interactionType": "BRACKET_STACK",
       "check": {
         "prompt": "读完前缀 ([ 后，下一个符号是 ]。哪个字符从栈顶弹出？",
-        "options": [{"id": "(", "label": "左圆括号 ("}, {"id": "[", "label": "左方括号 ["}, {"id": "none", "label": "没有字符弹出"}],
+        "options": [
+          {
+            "id": "(",
+            "label": "左圆括号 ("
+          },
+          {
+            "id": "[",
+            "label": "左方括号 ["
+          },
+          {
+            "id": "none",
+            "label": "没有字符弹出"
+          }
+        ],
         "basis": "左方括号比左圆括号晚入栈，位于栈顶，与右方括号匹配。空栈遇到右括号时无法作同样的匹配。"
       },
       "source": "算法镜原创 · 括号栈轨迹",
@@ -135,14 +226,30 @@
       "title": "队列的先进先出",
       "category": "LINEAR",
       "objective": "跟踪 BFS 的等待队列，并区分队头和队尾。",
-      "prerequisites": ["顺序排列", "相邻节点"],
+      "prerequisites": [
+        "顺序排列",
+        "相邻节点"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 3,
       "explanation": "BFS 从 A 出发，依次发现 B、C，访问 B 时再发现 D。新节点加入队尾，下一次取出的节点来自队头。再运行空队列边界。",
       "interactionType": "FIFO_QUEUE",
       "check": {
         "prompt": "B、C 正在排队。先出队一次，再将 D 入队，队头到队尾是什么？",
-        "options": [{"id": "D,C", "label": "D → C"}, {"id": "C,D", "label": "C → D"}, {"id": "B,D", "label": "B → D"}],
+        "options": [
+          {
+            "id": "D,C",
+            "label": "D → C"
+          },
+          {
+            "id": "C,D",
+            "label": "C → D"
+          },
+          {
+            "id": "B,D",
+            "label": "B → D"
+          }
+        ],
         "basis": "先取队头 B，C 留在队头，D 从尾部进入。空队列出队时没有元素可取。"
       },
       "source": "算法镜原创 · BFS 等待队列轨迹",
@@ -155,14 +262,30 @@
       "title": "冒泡排序的一轮结束了什么",
       "category": "SORT",
       "objective": "识别一轮比较后排好序的右端位置。",
-      "prerequisites": ["数组下标", "相邻元素大小比较"],
+      "prerequisites": [
+        "数组下标",
+        "相邻元素大小比较"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 3,
       "explanation": "对 [4,2,2,1] 升序排序。从左到右比较相邻元素，仅在左边较大时交换。观察一轮完成后的右端，再运行空数组。单元素可选做。",
       "interactionType": "BUBBLE_SORT",
       "check": {
         "prompt": "用该方法处理 [4,2,2,1]，第一轮完成时，最大值 4 位于哪个从零起算的下标？",
-        "options": [{"id": "0", "label": "下标 0"}, {"id": "2", "label": "下标 2"}, {"id": "3", "label": "下标 3"}],
+        "options": [
+          {
+            "id": "0",
+            "label": "下标 0"
+          },
+          {
+            "id": "2",
+            "label": "下标 2"
+          },
+          {
+            "id": "3",
+            "label": "下标 3"
+          }
+        ],
         "basis": "一轮相邻比较把最大值推进到当前未排序范围的右端。空数组和单元素直接结束，均无需比较。"
       },
       "source": "算法镜原创 · 小数组冒泡排序轨迹",
@@ -175,14 +298,30 @@
       "title": "插入排序的不变区间",
       "category": "SORT",
       "objective": "暂存 key，把比它大的前缀元素右移，扩展有序前缀。",
-      "prerequisites": ["数组下标", "有序前缀"],
+      "prerequisites": [
+        "数组下标",
+        "有序前缀"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 3,
       "explanation": "用 [2,4,3,3] 练习。取出待插入的 key 后，观察空位如何移动。遇到相等或更小的左侧元素就停止右移，再将 key 插回。最后试试空数组。",
       "interactionType": "INSERTION_SORT",
       "check": {
         "prompt": "已有序前缀 [2,4]，现在插入 3。哪个前缀元素需要右移？",
-        "options": [{"id": "2", "label": "右移 2"}, {"id": "4", "label": "右移 4"}, {"id": "3", "label": "右移 3"}],
+        "options": [
+          {
+            "id": "2",
+            "label": "右移 2"
+          },
+          {
+            "id": "4",
+            "label": "右移 4"
+          },
+          {
+            "id": "3",
+            "label": "右移 3"
+          }
+        ],
         "basis": "4 大于 key 3，要为 3 让出位置。2 小于 3，保持原位置。等于 key 的元素也保持原相对顺序。"
       },
       "source": "算法镜原创 · 小数组插入排序轨迹",
@@ -195,14 +334,30 @@
       "title": "归并排序的合并选择",
       "category": "SORT",
       "objective": "比较两个有序区间的队首并稳定合并。",
-      "prerequisites": ["有序数组", "半开区间"],
+      "prerequisites": [
+        "有序数组",
+        "半开区间"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 3,
       "explanation": "将 [1,4,1,3] 递归拆分，子区间排好后再合并。每次从两个尚未取完的区间中取较小的首元素。此实现相等时先取左侧。最后运行空数组边界。",
       "interactionType": "MERGE_SORT",
       "check": {
         "prompt": "按本课的稳定归并规则，合并 [1,4] 和 [1,3] 时，第一个 1 应从哪边取？",
-        "options": [{"id": "left", "label": "左侧的 1"}, {"id": "right", "label": "右侧的 1"}, {"id": "none", "label": "跳过两个 1"}],
+        "options": [
+          {
+            "id": "left",
+            "label": "左侧的 1"
+          },
+          {
+            "id": "right",
+            "label": "右侧的 1"
+          },
+          {
+            "id": "none",
+            "label": "跳过两个 1"
+          }
+        ],
         "basis": "左侧的 1 在原数组中更早，相等时先取左侧以保持相对顺序。空数组和单元素无需合并。"
       },
       "source": "算法镜原创 · 小数组归并排序轨迹",
@@ -215,14 +370,30 @@
       "title": "快速排序的一轮分区",
       "category": "SORT",
       "objective": "围绕末尾基准值，将较小元素放入左区。",
-      "prerequisites": ["数组交换", "基准元素"],
+      "prerequisites": [
+        "数组交换",
+        "基准元素"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 3,
       "explanation": "用 [5,2,4,1,4] 做一轮分区，以末尾的 4 为基准。仅把严格小于基准的元素移入左区，再把基准放到两区之间。此步骤只完成分区，两侧还可以继续排序。",
       "interactionType": "QUICK_PARTITION",
       "check": {
         "prompt": "基准是 4，扫描到另一个值也为 4 的元素时，该怎样处理它？",
-        "options": [{"id": "left", "label": "纳入小于基准的左区"}, {"id": "right", "label": "留在基准右侧区域"}, {"id": "drop", "label": "删除重复的值"}],
+        "options": [
+          {
+            "id": "left",
+            "label": "纳入小于基准的左区"
+          },
+          {
+            "id": "right",
+            "label": "留在基准右侧区域"
+          },
+          {
+            "id": "drop",
+            "label": "删除重复的值"
+          }
+        ],
         "basis": "左区只收严格小于基准的元素。相等值留在右区，直到这一轮把基准放到边界上。"
       },
       "source": "算法镜原创 · 末元素基准分区轨迹",
@@ -235,14 +406,32 @@
       "title": "DFS 的递归栈",
       "category": "GRAPH",
       "objective": "跟踪深度优先搜索的递归进入与返回。",
-      "prerequisites": ["邻点", "栈顶"],
-      "prerequisiteIds": ["stack-brackets"],
+      "prerequisites": [
+        "邻点",
+        "栈顶"
+      ],
+      "prerequisiteIds": [
+        "stack-brackets"
+      ],
       "estimatedMinutes": 3,
       "explanation": "从 A 开始，以字母顺序检查未访问邻点。点按图中节点或用按钮选择下一步。B 和 C 都是值为 2 的独立节点，访问标记按节点区分。完成带环图后试试空图。",
       "interactionType": "GRAPH_DFS",
       "check": {
         "prompt": "在本课的带环图中，节点 D 结束时，返回到哪个仍在栈中的调用？",
-        "options": [{"id": "A", "label": "返回到 A"}, {"id": "B", "label": "返回到 B"}, {"id": "C", "label": "返回到 C"}],
+        "options": [
+          {
+            "id": "A",
+            "label": "返回到 A"
+          },
+          {
+            "id": "B",
+            "label": "返回到 B"
+          },
+          {
+            "id": "C",
+            "label": "返回到 C"
+          }
+        ],
         "basis": "A 先访问 B，B 再调用 D。D 访问完 C 后出栈，回到仍处于栈顶的 B。"
       },
       "source": "算法镜原创 · 无向图递归 DFS 轨迹",
@@ -255,17 +444,31 @@
       "title": "二叉树的三种遍历顺序",
       "category": "TREE",
       "objective": "区分先于、介于或晚于左右子树记录根节点。",
-      "prerequisites": ["根节点", "左子树与右子树"],
-      "prerequisiteIds": ["dfs-stack"],
+      "prerequisites": [
+        "根节点",
+        "左子树与右子树"
+      ],
+      "prerequisiteIds": [
+        "dfs-stack"
+      ],
       "estimatedMinutes": 3,
       "explanation": "在同一棵树上切换前序、中序和后序。图中每个节点由字母标识，B 和 C 虽然都是 4，仍要分别访问。点按节点可预测下一次访问或查看当前访问次序。空树是递归边界。",
       "interactionType": "TREE_TRAVERSALS",
       "check": {
         "prompt": "本课这棵树的中序访问次序是什么？",
         "options": [
-          {"id": "A-B-D-E-C", "label": "A → B → D → E → C"},
-          {"id": "D-B-E-A-C", "label": "D → B → E → A → C"},
-          {"id": "D-E-B-C-A", "label": "D → E → B → C → A"}
+          {
+            "id": "A-B-D-E-C",
+            "label": "A → B → D → E → C"
+          },
+          {
+            "id": "D-B-E-A-C",
+            "label": "D → B → E → A → C"
+          },
+          {
+            "id": "D-E-B-C-A",
+            "label": "D → E → B → C → A"
+          }
         ],
         "basis": "中序先访问左子树 D、B、E，再记录根 A，最后访问右子树 C。前序先记根，后序最后记根。"
       },
@@ -279,17 +482,31 @@
       "title": "最小堆与优先队列",
       "category": "HEAP",
       "objective": "插入时上浮，取出最小值后下沉。",
-      "prerequisites": ["数组下标", "二叉树"],
-      "prerequisiteIds": ["tree-orders"],
+      "prerequisites": [
+        "数组下标",
+        "二叉树"
+      ],
+      "prerequisiteIds": [
+        "tree-orders"
+      ],
       "estimatedMinutes": 3,
       "explanation": "优先队列是按优先级取元素的抽象数据类型。二叉最小堆是优先队列的一种实现，较小的值优先。完全二叉树从左到右逐层填满，按层存入数组。下标从 0 开始，非根节点 i 的父下标为 ⌊(i−1)/2⌋，孩子为 2i+1 和 2i+2。每个父值不大于孩子，首项最小，其余项无需整体有序。",
       "interactionType": "MIN_HEAP",
       "check": {
         "prompt": "从 [2, 5, 3, 8, 6, 4, 9] 取出最小值，调整后堆顶是多少？",
         "options": [
-          {"id": "5", "label": "5"},
-          {"id": "3", "label": "3"},
-          {"id": "9", "label": "9"}
+          {
+            "id": "5",
+            "label": "5"
+          },
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "9",
+            "label": "9"
+          }
         ],
         "basis": "9 移顶后，先与较小的孩子 3 交换，再与 4 交换。得到 [3, 5, 4, 8, 6, 9]，父值都不大于孩子，数组仍未整体排序。"
       },
@@ -303,14 +520,29 @@
       "title": "并查集与路径压缩",
       "category": "CONNECTIVITY",
       "objective": "选两个节点，判断合并会不会减少集合数。",
-      "prerequisites": ["树的父节点"],
+      "prerequisites": [
+        "树的父节点"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 2,
       "explanation": "find 沿父指针走到指向自己的根。路径压缩把沿途节点直接接到根，分组不变。union 只合并不同的根，小集合接到大集合，大小相同保留编号较小的根。父指针只记录集合关系，不能当作原图的边。",
       "interactionType": "UNION_FIND",
       "check": {
         "prompt": "从 5 个单点依次合并 (1,2)、(1,3)、(0,3)、(3,1)，节点 0 最终属于哪个根？",
-        "options": [{"id":"0","label":"根 0"},{"id":"1","label":"根 1"},{"id":"3","label":"根 3"}],
+        "options": [
+          {
+            "id": "0",
+            "label": "根 0"
+          },
+          {
+            "id": "1",
+            "label": "根 1"
+          },
+          {
+            "id": "3",
+            "label": "根 3"
+          }
+        ],
         "basis": "1 与 2 同大小时留根 1，再接入 3。合并 (0,3) 时大小是 1 对 3，根 0 接到 1。最后两端已同根。"
       },
       "source": "算法镜原创 · 并查集轨迹",
@@ -323,14 +555,31 @@
       "title": "Kruskal 最小生成树",
       "category": "CONNECTIVITY",
       "objective": "逐边判断是否成环，区分生成树与生成森林。",
-      "prerequisites": ["并查集与路径压缩"],
-      "prerequisiteIds": ["union-find-compression"],
+      "prerequisites": [
+        "并查集与路径压缩"
+      ],
+      "prerequisiteIds": [
+        "union-find-compression"
+      ],
       "estimatedMinutes": 2,
       "explanation": "无向边按权重、较小端点、较大端点依次升序。两端同根就跳过，否则接受并合并。连通图选满 n−1 条边即停止。边耗尽仍未连通时，每个分量各有一棵最小生成树，合起来是最小生成森林。",
       "interactionType": "KRUSKAL",
       "check": {
         "prompt": "连通图有 4 个点。边 0–1、0–2、1–2、2–3、1–3 的权重依次是 1、2、2、3、4。最小生成树总权重是多少？",
-        "options": [{"id":"5","label":"总权重 5"},{"id":"6","label":"总权重 6"},{"id":"7","label":"总权重 7"}],
+        "options": [
+          {
+            "id": "5",
+            "label": "总权重 5"
+          },
+          {
+            "id": "6",
+            "label": "总权重 6"
+          },
+          {
+            "id": "7",
+            "label": "总权重 7"
+          }
+        ],
         "basis": "1–2 会使 0、1、2 成环。选 0–1、0–2 和 2–3，权重 1 + 2 + 3 = 6，已选满 3 条边。"
       },
       "source": "算法镜原创 · Kruskal 选边轨迹",
@@ -338,60 +587,146 @@
       "reviewStatus": "reviewed"
     },
     {
-      "id": "lower-bound", "version": 1, "category": "ARRAY", "title": "lower_bound 的第一个位置",
+      "id": "lower-bound",
+      "version": 1,
+      "category": "ARRAY",
+      "title": "lower_bound 的第一个位置",
       "objective": "选择收缩方向，找到第一个不小于目标的下标。",
-      "prerequisites": ["二分边界"], "estimatedMinutes": 2,
-      "prerequisiteIds": ["binary-boundary"],
+      "prerequisites": [
+        "二分边界"
+      ],
+      "estimatedMinutes": 2,
+      "prerequisiteIds": [
+        "binary-boundary"
+      ],
       "explanation": "非降序数组的搜索范围是 [lo, hi)，hi 不参与比较。小于目标时丢弃 mid 及左侧，否则把 mid 留作可能的答案上界，继续查左侧。相等时也不能直接返回。若没有符合项，返回数组长度。",
       "interactionType": "LOWER_BOUND",
       "check": {
         "prompt": "在 [2, 5, 5, 8] 查找第一个不小于 5 的位置，下标从 0 开始，应返回什么？",
-        "options": [{"id":"2","label":"下标 2"},{"id":"1","label":"下标 1"},{"id":"4","label":"长度 4"}],
+        "options": [
+          {
+            "id": "2",
+            "label": "下标 2"
+          },
+          {
+            "id": "1",
+            "label": "下标 1"
+          },
+          {
+            "id": "4",
+            "label": "长度 4"
+          }
+        ],
         "basis": "两个 5 都满足条件，但第一次遇到的下标 2 左边仍有一个 5。继续收缩后 lo 和 hi 在 1 相遇。"
       },
-      "source": "算法镜原创 · 复用专项训练 lowerBound", "license": "项目原创，随算法镜分发", "reviewStatus": "reviewed"
+      "source": "算法镜原创 · 复用专项训练 lowerBound",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
     },
     {
-      "id": "sliding-window-distinct", "version": 1, "category": "ARRAY", "title": "滑动窗口的无重复子串",
+      "id": "sliding-window-distinct",
+      "version": 1,
+      "category": "ARRAY",
+      "title": "滑动窗口的无重复子串",
       "objective": "遇到重复字符时移动 left，保持窗口内字符不重复。",
-      "prerequisites": ["数组下标", "左右边界"], "estimatedMinutes": 3,
+      "prerequisites": [
+        "数组下标",
+        "左右边界"
+      ],
+      "estimatedMinutes": 3,
       "prerequisiteIds": [],
       "explanation": "右指针逐个读入字符，窗口始终是 [left, right] 的闭区间。若当前字符已在窗口中，left 必须移到它上一次出现位置的下一位，而不是只向右扩展。每次更新合法窗口的最大长度。窗口收缩不需要逐个删除字符，记录各字符最近一次下标即可。",
       "interactionType": "SLIDING_WINDOW",
       "check": {
         "prompt": "对 abcabcbb 求最长无重复子串，正确长度是多少？",
-        "options": [{"id":"2","label":"2"},{"id":"3","label":"3"},{"id":"4","label":"4"}],
+        "options": [
+          {
+            "id": "2",
+            "label": "2"
+          },
+          {
+            "id": "3",
+            "label": "3"
+          },
+          {
+            "id": "4",
+            "label": "4"
+          }
+        ],
         "basis": "abc、bcb 等合法窗口的最大长度为 3。遇到重复字符时 left 越过旧位置，不能把重复字符直接留在窗口中。"
       },
-      "source": "算法镜原创 · 滑动窗口收缩轨迹", "license": "项目原创，随算法镜分发", "reviewStatus": "reviewed"
+      "source": "算法镜原创 · 滑动窗口收缩轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
     },
     {
-      "id": "topological-order", "version": 1, "category": "GRAPH", "title": "拓扑排序与入度",
+      "id": "topological-order",
+      "version": 1,
+      "category": "GRAPH",
+      "title": "拓扑排序与入度",
       "objective": "选择零入度节点，预测并删除出边，判断是否有环。",
-      "prerequisites": ["FIFO 队列"], "estimatedMinutes": 3,
-      "prerequisiteIds": ["queue-fifo"],
+      "prerequisites": [
+        "FIFO 队列"
+      ],
+      "estimatedMinutes": 3,
+      "prerequisiteIds": [
+        "queue-fifo"
+      ],
       "explanation": "箭头从前驱指向后继。每次从零入度队列任选一点输出，删除它的全部出边，后继入度逐条减一。多个点同时可选时，合法顺序可能不止一个。队列为空且输出不足 n 个节点，说明存在有向环。",
       "interactionType": "TOPOLOGICAL",
       "check": {
         "prompt": "图有 0→1、1→2、2→3、3→1。输出 0 并删除 0→1 后，剩余节点都没有零入度。图中是否有环？",
-        "options": [{"id":"false","label":"无环，只需换顺序"},{"id":"true","label":"有环，无法输出全部节点"}],
+        "options": [
+          {
+            "id": "false",
+            "label": "无环，只需换顺序"
+          },
+          {
+            "id": "true",
+            "label": "有环，无法输出全部节点"
+          }
+        ],
         "basis": "只输出了 1 个节点，少于 4 个。1、2、3 相互依赖，形成有向环。"
       },
-      "source": "算法镜原创 · 拓扑排序入度轨迹", "license": "项目原创，随算法镜分发", "reviewStatus": "reviewed"
+      "source": "算法镜原创 · 拓扑排序入度轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
     },
     {
-      "id": "zero-one-knapsack", "version": 1, "category": "DP", "title": "0-1 背包的子问题转移",
+      "id": "zero-one-knapsack",
+      "version": 1,
+      "category": "DP",
+      "title": "0-1 背包的子问题转移",
       "objective": "比较 skip 与 take，填写 0-1 背包 DP 单元格。",
-      "prerequisites": ["数组下标", "循环边界"], "estimatedMinutes": 3,
+      "prerequisites": [
+        "数组下标",
+        "循环边界"
+      ],
+      "estimatedMinutes": 3,
       "prerequisiteIds": [],
       "explanation": "dp[i][c] 表示只考虑前 i 个物品、容量为 c 时的最大价值。每个物品最多选一次。容量不足只能继承上一行；容量足够时比较不选当前物品的 skip 与选入后的 take，保留较大值。0-1 背包不能无限重复选择同一物品。",
       "interactionType": "ZERO_ONE_KNAPSACK",
       "check": {
         "prompt": "物品依次为（重 2 / 值 3）、（重 3 / 值 4）、（重 4 / 值 5），容量 5 时最大价值是多少？",
-        "options": [{"id":"5","label":"5"},{"id":"6","label":"6"},{"id":"7","label":"7"}],
+        "options": [
+          {
+            "id": "5",
+            "label": "5"
+          },
+          {
+            "id": "6",
+            "label": "6"
+          },
+          {
+            "id": "7",
+            "label": "7"
+          }
+        ],
         "basis": "选前两个物品，总重量 2 + 3 = 5，总价值 3 + 4 = 7。第三个物品单独放入只有价值 5，不能替换更优组合。"
       },
-      "source": "算法镜原创 · 0-1 背包 DP 转移轨迹", "license": "项目原创，随算法镜分发", "reviewStatus": "reviewed"
+      "source": "算法镜原创 · 0-1 背包 DP 转移轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
     },
     {
       "id": "next-greater-monotonic-stack",
@@ -399,17 +734,31 @@
       "title": "单调栈的下一个更大元素",
       "category": "LINEAR",
       "objective": "维护值不增的下标栈，遇到更大值时弹栈并记录答案。",
-      "prerequisites": ["栈顶操作", "数组下标"],
-      "prerequisiteIds": ["stack-brackets"],
+      "prerequisites": [
+        "栈顶操作",
+        "数组下标"
+      ],
+      "prerequisiteIds": [
+        "stack-brackets"
+      ],
       "estimatedMinutes": 2,
       "explanation": "从左到右读数组，栈里只放下标，栈内值从底到顶保持不增。当前值比栈顶大时，栈顶下标就找到了下一个更大元素，弹出并记录；相等不算更大，继续等待。扫描结束后栈内下标右侧没有更大的值，答案记为 -1。",
       "interactionType": "MONOTONIC_STACK",
       "check": {
         "prompt": "数组 [2,5,3,4,1]，每个位置的下一个更大元素依次是多少？",
         "options": [
-          {"id": "5,-1,4,-1,-1", "label": "5、−1、4、−1、−1"},
-          {"id": "5,3,4,-1,-1", "label": "5、3、4、−1、−1"},
-          {"id": "5,-1,4,1,-1", "label": "5、−1、4、1、−1"}
+          {
+            "id": "5,-1,4,-1,-1",
+            "label": "5、−1、4、−1、−1"
+          },
+          {
+            "id": "5,3,4,-1,-1",
+            "label": "5、3、4、−1、−1"
+          },
+          {
+            "id": "5,-1,4,1,-1",
+            "label": "5、−1、4、1、−1"
+          }
         ],
         "basis": "5 是 2 的下一个更大值；3 的右侧是 4；4 和 1 右侧没有更大的值。答案必须来自右侧，且要严格更大。"
       },
@@ -423,17 +772,31 @@
       "title": "零钱兑换的最少硬币",
       "category": "DP",
       "objective": "按金额从左到右填 dp，比较每枚硬币的子问题。",
-      "prerequisites": ["数组下标", "子问题转移"],
-      "prerequisiteIds": ["zero-one-knapsack"],
+      "prerequisites": [
+        "数组下标",
+        "子问题转移"
+      ],
+      "prerequisiteIds": [
+        "zero-one-knapsack"
+      ],
       "estimatedMinutes": 3,
       "explanation": "dp[c] 表示凑出 c 元需要的最少硬币数，dp[0] = 0。逐格比较每枚不超过 c 的硬币：用这枚硬币后接上 dp[c − coin]，取最小的硬币数。硬币可以重复使用，所以看的是同一行的更小金额。凑不出时保留不可达，最后输出 -1。",
       "interactionType": "COIN_CHANGE",
       "check": {
         "prompt": "硬币为 1、2、5 元，凑出 6 元最少需要几枚？",
         "options": [
-          {"id": "2", "label": "2 枚（5 + 1）"},
-          {"id": "3", "label": "3 枚（2 + 2 + 2）"},
-          {"id": "6", "label": "6 枚（六个 1）"}
+          {
+            "id": "2",
+            "label": "2 枚（5 + 1）"
+          },
+          {
+            "id": "3",
+            "label": "3 枚（2 + 2 + 2）"
+          },
+          {
+            "id": "6",
+            "label": "6 枚（六个 1）"
+          }
         ],
         "basis": "5 + 1 只需 2 枚，2 + 2 + 2 要 3 枚。dp 逐格取 dp[6 − coin] + 1 的最小值。"
       },
@@ -447,7 +810,10 @@
       "category": "GREEDY",
       "title": "区间调度的贪心选择",
       "objective": "按结束时间排序，判断每个区间能否接到已选区间后面。",
-      "prerequisites": ["区间与端点", "排序"],
+      "prerequisites": [
+        "区间与端点",
+        "排序"
+      ],
       "prerequisiteIds": [],
       "estimatedMinutes": 2,
       "explanation": "每个活动占用半开区间 [开始, 结束)。按结束时间升序排序后依次检查：起点不早于上一个被选活动的结束，就能接上；否则一定与已选活动重叠，跳过。结束越早，留给后面活动的时间越多，所以这种贪心能得到最多数量的互不重叠活动。端点相接不算重叠。",
@@ -455,14 +821,111 @@
       "check": {
         "prompt": "活动 [1,4)、[3,5)、[0,6)、[5,7)、[8,9)，最多能参加几个？",
         "options": [
-          {"id": "3", "label": "3 个（[1,4)、[5,7)、[8,9)）"},
-          {"id": "2", "label": "2 个（[1,4)、[8,9)）"},
-          {"id": "4", "label": "4 个（跳过 [3,5) 外全选）"},
-          {"id": "5", "label": "5 个，全部参加"}
+          {
+            "id": "3",
+            "label": "3 个（[1,4)、[5,7)、[8,9)）"
+          },
+          {
+            "id": "2",
+            "label": "2 个（[1,4)、[8,9)）"
+          },
+          {
+            "id": "4",
+            "label": "4 个（跳过 [3,5) 外全选）"
+          },
+          {
+            "id": "5",
+            "label": "5 个，全部参加"
+          }
         ],
         "basis": "按结束时间排好序后，[1,4) 先选；[3,5) 起点 3 早于 4，跳过；[5,7) 与 [8,9) 都能接上，共 3 个。"
       },
       "source": "算法镜原创 · 最早结束优先的贪心轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
+    },
+    {
+      "id": "backtracking-subsets",
+      "version": 1,
+      "category": "TREE",
+      "title": "回溯枚举所有子集",
+      "objective": "在选与不选两条分支间切换，理解递归返回后的撤销。",
+      "prerequisites": [
+        "树的递归遍历",
+        "深度优先搜索"
+      ],
+      "prerequisiteIds": [
+        "tree-orders"
+      ],
+      "estimatedMinutes": 3,
+      "explanation": "对输入 [1,2,3] 的每个元素都只有选与不选两种决定。先走选分支直到叶子并输出子集；递归返回后撤销刚才的选择，再走不选分支。每条从根到叶的路径对应一个子集，共 2^3 = 8 个，空集也算。撤销让 chosen 回到进入本层前的状态，是不漏不重枚举的关键。",
+      "interactionType": "BACKTRACK_SUBSETS",
+      "check": {
+        "prompt": "对 [1,2,3] 做选 / 不选回溯，一共会输出多少个子集（包含空集）？",
+        "options": [
+          {
+            "id": "8",
+            "label": "8 个，含空集"
+          },
+          {
+            "id": "6",
+            "label": "6 个，按排列数计算"
+          },
+          {
+            "id": "7",
+            "label": "7 个，不含空集"
+          },
+          {
+            "id": "3",
+            "label": "3 个，每个元素一个"
+          }
+        ],
+        "basis": "每个元素有选与不选两条独立分支，2^3 = 8；撤销让 chosen 恢复，因此既不重复也不遗漏。"
+      },
+      "source": "算法镜原创 · 子集回溯状态树轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
+    },
+    {
+      "id": "lcs-table",
+      "version": 1,
+      "category": "DP",
+      "title": "最长公共子序列的二维转移",
+      "objective": "按行填写 dp 表，并从右下角回溯出一个最长公共子序列。",
+      "prerequisites": [
+        "0-1 背包",
+        "一维动态规划"
+      ],
+      "prerequisiteIds": [
+        "zero-one-knapsack",
+        "coin-change-dp"
+      ],
+      "estimatedMinutes": 3,
+      "explanation": "dp[i][j] 表示 a 的前 i 个字符与 b 的前 j 个字符的最长公共子序列长度。字符相等时由对角 dp[i-1][j-1] + 1 得到；不等时取上方与左方的较大值。填完表后从 (n, m) 回溯：相等走对角并记录字符，不等走向较大邻居，并列时向上，保证结果可复现。主例 abcde 与 ace 的答案是 ace，长度 3。",
+      "interactionType": "LCS_TABLE",
+      "check": {
+        "prompt": "a = abcde，b = ace，最长公共子序列的长度是多少？",
+        "options": [
+          {
+            "id": "3",
+            "label": "3，例如 ace"
+          },
+          {
+            "id": "2",
+            "label": "2，例如 ac"
+          },
+          {
+            "id": "4",
+            "label": "4，几乎整个 a"
+          },
+          {
+            "id": "5",
+            "label": "5，a 本身就是"
+          }
+        ],
+        "basis": "ace 按顺序出现在 abcde 中且长度为 3；b 与 d 无法按顺序进入公共子序列，所以长度不会超过 3。"
+      },
+      "source": "算法镜原创 · LCS 二维填表与回溯轨迹",
       "license": "项目原创，随算法镜分发",
       "reviewStatus": "reviewed"
     }

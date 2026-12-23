@@ -110,7 +110,15 @@ internal enum class CourseInteraction(
         TrainingChoice("sample", "主例 · 单次更新"), TrainingChoice("boundary", "边界 · r = n"),
         TrainingChoice("negative", "变式 · 负增量"), TrainingChoice("overlap", "变式 · 重叠更新"),
         TrainingChoice("single", "变式 · 单元素"), TrainingChoice("empty", "变式 · 空更新"),
-    ), requiredIds = setOf("sample", "boundary", "negative", "overlap"));
+    ), requiredIds = setOf("sample", "boundary", "negative", "overlap")),
+    BACKTRACK_SUBSETS(listOf(
+        TrainingChoice("sample", "主例 · [1,2,3]"), TrainingChoice("pair", "变式 · 两元素"),
+        TrainingChoice("single", "变式 · 单元素"), TrainingChoice("empty", "边界 · 空输入"),
+    ), requiredIds = setOf("sample", "empty")),
+    LCS_TABLE(listOf(
+        TrainingChoice("sample", "主例 · abcde / ace"), TrainingChoice("repeat", "变式 · 重复字符"),
+        TrainingChoice("empty", "边界 · 空串"), TrainingChoice("nomatch", "边界 · 无公共字符"),
+    ), requiredIds = setOf("sample", "empty"));
 
     val guidedChoice get() = this == LOWER_BOUND || this == TOPOLOGICAL
     val skill get() = when (this) {
@@ -125,6 +133,8 @@ internal enum class CourseInteraction(
         MONOTONIC_STACK -> "单调栈 · 下一个更大"
         COIN_CHANGE -> "完全背包 · 最少硬币"
         GREEDY_INTERVALS -> "贪心 · 最早结束"
+        BACKTRACK_SUBSETS -> "回溯 · 选与不选"
+        LCS_TABLE -> "二维 DP · 转移方向"
         else -> null
     }
     val connectivity get() = this == UNION_FIND || this == KRUSKAL
@@ -146,6 +156,8 @@ internal enum class CourseInteraction(
         MONOTONIC_STACK -> Difficulty.MONOTONE
         COIN_CHANGE -> Difficulty.COIN
         GREEDY_INTERVALS -> Difficulty.GREEDY
+        BACKTRACK_SUBSETS -> Difficulty.BACKTRACK
+        LCS_TABLE -> Difficulty.LCS
     }
     val isTrace: Boolean get() = referenceOperation == null
     val requiredOperations: List<TrainingChoice> get() = if (requiredIds != null) operations.filter {
@@ -184,6 +196,8 @@ internal enum class CourseInteraction(
         MONOTONIC_STACK -> monotonicTrace("sample").answers.joinToString(",")
         COIN_CHANGE -> coinChangeTrace("sample").dp.last().toString()
         GREEDY_INTERVALS -> greedyTrace("sample").chosen.size.toString()
+        BACKTRACK_SUBSETS -> subsetTrace(subsetExample).count { it.action == SubsetAction.EMIT }.toString()
+        LCS_TABLE -> lcsTrace("abcde", "ace").last().value.toString()
         else -> run(checkNotNull(referenceOperation)).answerValue
     }
 

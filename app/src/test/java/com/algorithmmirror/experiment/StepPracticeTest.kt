@@ -5,17 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StepPracticeTest {
-    private val kinds = listOf(
-        CourseInteraction.BINARY_BOUNDARY,
-        CourseInteraction.MIN_HEAP,
-        CourseInteraction.UNION_FIND,
-        CourseInteraction.TOPOLOGICAL,
-        CourseInteraction.MONOTONIC_STACK,
-        CourseInteraction.COIN_CHANGE,
-        CourseInteraction.GREEDY_INTERVALS,
-        CourseInteraction.PREFIX_SUM,
-        CourseInteraction.DIFFERENCE_ARRAY,
-    )
+    private val kinds = CourseInteraction.entries
 
     @Test fun stepPracticeKindsHaveTwoVariants() {
         kinds.forEach { kind ->
@@ -82,10 +72,10 @@ class StepPracticeTest {
         assertTrue(practice.steps.any { it.question?.prompt?.contains("下一个更大元素") == true })
     }
 
-    @Test fun otherInteractionsFallBackToStaticPractice() {
-        CourseInteraction.entries.filter { it !in kinds }.forEach { kind ->
-            assertEquals(null, stepPractice(kind, 0))
-            assertTrue(practiceVariant(kind, 0) != null)
+    @Test fun staticPracticeRemainsAvailableAsFallback() {
+        CourseInteraction.entries.forEach { kind ->
+            assertTrue("$kind 需要步骤练习", stepPractice(kind, 0) != null)
+            assertTrue("$kind 保留静态题回退", practiceVariant(kind, 0) != null)
         }
     }
 }

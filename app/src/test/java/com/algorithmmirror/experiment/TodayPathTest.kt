@@ -111,4 +111,87 @@ class TodayPathTest {
         assertEquals(2, path.tasks.size)
         assertEquals(path.tasks.map { it.lesson.id }.distinct(), path.tasks.map { it.lesson.id })
     }
+
+    @Test fun manualStatesHaveExplicitOrderAndReasons() {
+        val list = listOf(lesson("r"), lesson("m"), lesson("f"), lesson("p"), lesson("n"))
+        val progress = CourseProgress()
+            .update(list[1], CourseAttempt(1, evidence = Evidence(manual = SkillState.REVIEW)))
+            .update(list[2], CourseAttempt(1, evidence = Evidence(wrong = mapOf(Difficulty.LEFT to 2), unresolved = Difficulty.LEFT)))
+            .update(list[3], CourseAttempt(1, evidence = Evidence(manual = SkillState.LEARNING)))
+        val review = ReviewProgress(records = mapOf("r" to ReviewRecord(1, 3)))
+        val path = checkNotNull(buildTodayPath(list, progress, review, 4, limit = 5))
+        assertEquals(listOf("r", "m", "f", "p", "n"), path.tasks.map { it.id })
+        assertEquals(listOf(PathKind.REVIEW, PathKind.RETRY, PathKind.FIX, PathKind.PRACTICE, PathKind.READY),
+            path.tasks.map { it.kind })
+        assertTrue(path.tasks[1].reason.contains("没掌握"))
+        assertTrue(path.tasks[3].reason.contains("继续练习"))
+    }
+
+    @Test fun manualStateDoesNotBypassPrerequisites() {
+        val list = listOf(lesson("a"), lesson("p", deps = listOf("a")))
+        val progress = CourseProgress()
+            .update(list[1], CourseAttempt(1, evidence = Evidence(manual = SkillState.LEARNING)))
+        val path = checkNotNull(buildTodayPath(list, progress, ReviewProgress(), 5))
+        assertTrue(path.tasks.none { it.id == "p" })
+        assertEquals(listOf("a"), path.tasks.map { it.id })
+        assertTrue(checkNotNull(path.blockedNote).contains("课程 a"))
+        val unlocked = buildTodayPath(list, progress.update(list[0], done(list[0])), ReviewProgress(), 5)
+        assertEquals(PathKind.PRACTICE, checkNotNull(unlocked).tasks.first { it.id == "p" }.kind)
+    }
+
+    @Test fun pausedPathCannotAdvanceOrSkip() {
+        val base = checkNotNull(buildTodayPath(lessons, CourseProgress(), ReviewProgress(), 5))
+        assertEquals("a", base.next(emptySet())?.id)
+        val paused = base.togglePause()
+        assertNull(paused.next(emptySet()))
+        assertEquals(paused, paused.skip(emptySet()))
+        assertEquals(paused.pending(emptySet()).size, base.pending(emptySet()).size)
+        val resumed = paused.togglePause()
+        assertEquals("a", resumed.next(emptySet())?.id)
+        val restored = restoreTodayPath(base, paused.state())
+        assertTrue(restored.paused)
+        assertNull(restored.next(emptySet()))
+    }
+
+    @Test fun skippedCountsTowardProgressAndCompletion() {
+        val base = checkNotNull(buildTodayPath(lessons, CourseProgress(), ReviewProgress(), 5))
+        assertEquals(0, base.finishedCount(emptySet()))
+        val once = base.skip(emptySet())
+        assertEquals(setOf("a"), once.skipped)
+        assertEquals(1, once.finishedCount(emptySet()))
+        assertEquals("b", once.next(emptySet())?.id)
+        val twice = once.skip(emptySet())
+        assertEquals(2, twice.finishedCount(emptySet()))
+        assertEquals("c", twice.next(emptySet())?.id)
+        val doneAll = twice.skip(emptySet())
+        assertEquals(3, doneAll.finishedCount(emptySet()))
+        assertNull(doneAll.next(emptySet()))
+        assertTrue(doneAll.pending(emptySet()).isEmpty())
+        assertEquals(2, base.copy(skipped = setOf("b")).finishedCount(setOf("a")))
+    }
+
+    @Test fun pathEntriesRouteReviewFixAndPractice() {
+        val list = listOf(lesson("r"), lesson("f"), lesson("p"), lesson("n"))
+        val progress = CourseProgress()
+            .update(list[1], CourseAttempt(1, evidence = Evidence(unresolved = Difficulty.LEFT)))
+            .update(list[2], CourseAttempt(1, evidence = Evidence(manual = SkillState.LEARNING)))
+        val review = ReviewProgress(records = mapOf("r" to ReviewRecord(1, 3)))
+        val path = checkNotNull(buildTodayPath(list, progress, review, 4, limit = 4))
+        val byId = path.tasks.associateBy { it.id }
+        assertEquals(PathEntry.REVIEW, pathEntry(checkNotNull(byId["r"]), due = true))
+        assertEquals(PathEntry.LESSON, pathEntry(checkNotNull(byId["r"]), due = false))
+        assertEquals(PathEntry.PRACTICE, pathEntry(checkNotNull(byId["f"]), due = false))
+        assertEquals(PathEntry.PRACTICE, pathEntry(checkNotNull(byId["p"]), due = false))
+        assertEquals(PathEntry.LESSON, pathEntry(checkNotNull(byId["n"]), due = false))
+    }
+
+    @Test fun newDayRebuildDropsPauseAndSkip() {
+        val base = checkNotNull(buildTodayPath(lessons, CourseProgress(), ReviewProgress(), 5))
+        val stored = base.skip(emptySet()).togglePause().state()
+        val nextDay = checkNotNull(buildTodayPath(lessons, CourseProgress(), ReviewProgress(), 6))
+        val restored = restoreTodayPath(nextDay, stored)
+        assertEquals(nextDay, restored)
+        assertTrue(!restored.paused && restored.skipped.isEmpty())
+        assertEquals("a", restored.next(emptySet())?.id)
+    }
 }

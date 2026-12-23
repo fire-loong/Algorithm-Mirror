@@ -88,6 +88,8 @@ internal fun GuidedCourseExercise(lesson: CourseLesson, attempt: CourseAttempt, 
             CourseInteraction.MONOTONIC_STACK -> MonotonicStackExercise(scenario, attempt.traceStep, move)
             CourseInteraction.COIN_CHANGE -> CoinChangeExercise(scenario, attempt.traceStep, move)
             CourseInteraction.GREEDY_INTERVALS -> GreedyExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.BACKTRACK_SUBSETS -> SubsetExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.LCS_TABLE -> LcsExercise(scenario, attempt.traceStep, move)
             else -> error("本课使用运行对照")
         }
     }
@@ -239,7 +241,7 @@ internal fun Cells(
 }
 
 @Composable
-private fun LabCommand(label: String, onClick: () -> Unit) {
+internal fun LabCommand(label: String, onClick: () -> Unit) {
     Button(onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(label) }
 }
 
