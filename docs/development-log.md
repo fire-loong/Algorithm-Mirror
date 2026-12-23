@@ -2,6 +2,14 @@
 
 本页保留项目里程碑和可追溯证据摘要，避免重复操作手册与测试细节。阶段功能以源码为准，复验步骤见[Android 验收指南](android-verification.md)、[课程操作说明](courses.md)、[工程验收](engineering-acceptance.md)和[C++ 验证说明](cpp-verification.md)。完整变更可从 Git 提交历史追溯。
 
+## 2026-12-23 · 阶段 B 全课程个性化练习
+
+- `practiceVariant` 覆盖全部 20 类课程交互：每类至少两种固定 seed 的可复现变式，一半偏数值预测，一半偏边界 / 迁移选择。答案直接由本地轨迹函数（`lowerBound`、`rangeSum`、`applyUpdates`、`heapTrace`、`windowTrace`、`knapsackBest` 等）计算，未调用模型。
+- 错因键由 8 类扩到 18 类，新增半开区间哨兵、指针保存、路径目标、栈顶、队列顺序、排序步骤、遍历顺序、窗口收缩、子问题转移和差分还原。换题练习答错写入对应错因，答对计入纠正；推荐理由改为先做换题练习再回看，并把复习中已掌握的课程排除在推荐之外。
+- `CourseAttempt` 新增 `practiceSeed` / `practiceSolved` 并由 `LearningStore` 持久化；旧记录缺省为 0，课程内容版本升级后随记录一起失效。技能面板显示「已答对 N 道换题练习」，错答可重试，答对后进入下一条变式。
+- `PracticeTest` 增至 6 项：20 类课程都有 ≥2 种变式、同一 seed 结果稳定、选项唯一、前缀和与差分变式对照独立朴素实现、练习状态越界收敛。JVM 117 项通过，Python 67 项（11 跳过）通过，Lint 各 0 错误、1 条既有 Kotlin 版本提示，`verify_mobile.py` 通过 20 门课程资产校验。
+- 正式 Debug SHA-256 `360cbc679c08703f11c73909728d51936623b2ace61ebd1979f36b0663da572a`（10,202,596 字节），Trial `cd9f39a738e557d96bd1aa738c826b09a54f9fc62e70d2785e87b24d6f32bbeb`（7,309,238 字节）。阶段 B 的设备检查与阶段 C 合并执行。
+
 ## 2026-12-23 · 阶段 A 前缀和与差分数组微课
 
 - 课程包由 18 门增至 20 门，新增「前缀和与区间查询」「差分数组与区间更新」，并新建「区间处理」分组。两课使用 `PrefixTrace` / `DifferenceTrace` 单份确定性轨迹同时驱动数组单元格、步骤文字与伪代码行。

@@ -36,14 +36,18 @@ internal fun SkillPanel(lesson: CourseLesson, attempt: CourseAttempt, state: Ski
                     label = { Text(label) }, modifier = Modifier.heightIn(min = StudyStyle.touch))
             }
         }
-        var seed by rememberSaveable { mutableIntStateOf(0) }
-        val variant = practiceVariant(lesson.interaction, seed + evidence.wrong.values.sum())
+        val variant = practiceVariant(lesson.interaction, attempt.practiceSeed)
         if (variant != null) {
             var answer by remember(variant) { mutableStateOf<String?>(null) }
+            val issue = lesson.interaction.practiceIssue
             Text("换题练习 · ${variant.prompt}", style = StudyStyle.heading)
+            if (attempt.practiceSolved > 0) Text("已答对 ${attempt.practiceSolved} 道换题练习。", style = StudyStyle.caption)
             FlowRow {
                 variant.options.forEach { option ->
-                    TextButton(onClick = { answer = option }, modifier = Modifier.semantics { selected = answer == option }) {
+                    TextButton(onClick = {
+                        answer = option
+                        if (option != variant.answer) save(attempt.copy(evidence = evidence.miss(issue)))
+                    }, modifier = Modifier.semantics { selected = answer == option }) {
                         Text(option)
                     }
                 }
@@ -52,7 +56,13 @@ internal fun SkillPanel(lesson: CourseLesson, attempt: CourseAttempt, state: Ski
                 val ok = answer == variant.answer
                 Text((if (ok) "正确。" else "再试一次。") + variant.basis,
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (ok) Mint else Amber)
-                if (ok) TextButton(onClick = { seed++ }) { Text("再来一题") }
+                if (ok) TextButton(onClick = {
+                    save(attempt.copy(
+                        practiceSeed = attempt.practiceSeed + 1,
+                        practiceSolved = attempt.practiceSolved + 1,
+                        evidence = evidence.solved(issue),
+                    ))
+                }) { Text("再来一题") } else TextButton(onClick = { answer = null }) { Text("再试一次") }
             }
         }
     }

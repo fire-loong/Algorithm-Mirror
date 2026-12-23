@@ -61,6 +61,8 @@ internal class LearningStore(context: Context) {
                         SkillState.entries.firstOrNull { it.name == data.opt("manual") && it != SkillState.NEW },
                         wrong.keys.firstOrNull { it.name == data.opt("unresolved") })
                 } ?: Evidence(),
+                record.optInt("practice_seed", 0),
+                record.optInt("practice_solved", 0),
             ).checked(lesson)
         }.toMap()
         return CourseProgress((saved.opt("last") as? String)?.takeIf { it in attempts }, attempts)
@@ -93,6 +95,8 @@ internal class LearningStore(context: Context) {
                     }
                 })
                 .put("taps", attempt.taps.takeIf { it.isNotEmpty() }?.let { JSONArray(it) })
+                .put("practice_seed", attempt.practiceSeed.takeUnless { it == 0 })
+                .put("practice_solved", attempt.practiceSolved.takeUnless { it == 0 })
                 .put("trace_step", attempt.traceStep))
         }
         return JSONObject().put("last", progress.lastLessonId).put("attempts", records).toString()

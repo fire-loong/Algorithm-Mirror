@@ -13,6 +13,8 @@ internal data class CourseAttempt(
     val secondNode: Int = 4,
     val taps: List<Int> = emptyList(),
     val evidence: Evidence = Evidence(),
+    val practiceSeed: Int = 0,
+    val practiceSolved: Int = 0,
 ) {
     fun canAnswer(lesson: CourseLesson): Boolean = lesson.interaction.requiredOperations.all { it.id in explored }
 
@@ -85,6 +87,8 @@ internal data class CourseAttempt(
             variant = variant?.takeIf { lesson.interaction == CourseInteraction.MIN_HEAP && completed(lesson) && it in 1..2 },
             answer = answer?.takeIf { canAnswer(lesson) && lesson.check.options.any { option -> option.id == it } },
             traceStep = if (lesson.interaction.isTrace && selected != null) traceStep.coerceAtLeast(0) else 0,
+            practiceSeed = practiceSeed.coerceIn(0, 9999),
+            practiceSolved = practiceSolved.coerceIn(0, 9999),
         )
         if (lesson.interaction == CourseInteraction.TOPOLOGICAL) {
             val graph = dependencyCases[selected]

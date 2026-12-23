@@ -110,6 +110,22 @@ internal enum class CourseInteraction(
         else -> null
     }
     val connectivity get() = this == UNION_FIND || this == KRUSKAL
+    val practiceIssue: Difficulty get() = when (this) {
+        BINARY_BOUNDARY, LOWER_BOUND, PREFIX_SUM -> Difficulty.BOUNDARY
+        LINKED_SUCCESSOR -> Difficulty.POINTER
+        GRAPH_OBJECTIVE -> Difficulty.TARGET
+        BRACKET_STACK -> Difficulty.STACK
+        FIFO_QUEUE -> Difficulty.QUEUE
+        BUBBLE_SORT, INSERTION_SORT, MERGE_SORT, QUICK_PARTITION -> Difficulty.SORT
+        GRAPH_DFS, TREE_TRAVERSALS -> Difficulty.ORDER
+        MIN_HEAP -> Difficulty.CHILD
+        UNION_FIND -> Difficulty.UNION
+        KRUSKAL -> Difficulty.CYCLE
+        TOPOLOGICAL -> Difficulty.DEPENDENCY
+        SLIDING_WINDOW -> Difficulty.WINDOW
+        ZERO_ONE_KNAPSACK -> Difficulty.TRANSFER
+        DIFFERENCE_ARRAY -> Difficulty.RESTORE
+    }
     val isTrace: Boolean get() = referenceOperation == null
     val requiredOperations: List<TrainingChoice> get() = if (requiredIds != null) operations.filter {
         it.id in requiredIds
