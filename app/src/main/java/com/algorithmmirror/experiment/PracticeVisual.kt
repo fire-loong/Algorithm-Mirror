@@ -156,6 +156,7 @@ private fun practiceVisuals(kind: CourseInteraction, seed: Int): List<PracticeVi
     CourseInteraction.LCS_TABLE -> lcsVisuals(seed)
     CourseInteraction.MONOTONIC_DEQUE -> dequeVisuals(seed)
     CourseInteraction.KMP_MATCH -> kmpVisuals(seed)
+    CourseInteraction.TRIE_LOOKUP -> trieVisuals(seed)
 }
 
 private fun numbers(values: List<Int>) = values.map(Int::toString)
@@ -620,4 +621,39 @@ private fun kmpVisuals(seed: Int): List<PracticeVisual> {
             ArrayVisual(frame.matches.map(Int::toString), note = "已命中起点"),
         ))
     }
+}
+
+private fun trieVisuals(seed: Int): List<PracticeVisual> {
+    val case = trieCase(trieScenario(seed))
+    return trieTrace(case.words, case.queries).map { frame -> trieFrameVisual(frame) }
+}
+
+/** 把一帧 Trie 状态转成树 + 路径的视觉，课程页与步骤练习共用。 */
+internal fun trieFrameVisual(frame: TrieFrame): PracticeVisual {
+    val treeNodes = frame.nodes.map { node ->
+        val sameDepth = frame.nodes.filter { it.depth == node.depth }
+        TreeNodeVisual(
+            id = node.id,
+            label = node.char?.toString() ?: "根",
+            value = if (node.terminal) "词" else "",
+            depth = node.depth,
+            slot = sameDepth.indexOf(node),
+        )
+    }
+    val pathLabels = frame.path.map { id ->
+        frame.nodes.firstOrNull { it.id == id }?.char?.toString() ?: "根"
+    }
+    return CompositeVisual(listOf(
+        TreeVisual(
+            nodes = treeNodes,
+            active = frame.path.lastOrNull(),
+            visited = frame.path.toSet(),
+            note = (frame.queryKind?.let { "${it.label} · " } ?: "") + frame.note,
+        ),
+        ArrayVisual(pathLabels, note = "当前路径（根 → 当前节点）"),
+        ArrayVisual(
+            frame.path.drop(1).map { id -> frame.nodes.first { it.id == id }.char?.toString() ?: "?" },
+            note = "已走字符 ${frame.word.ifEmpty { "无" }}",
+        ),
+    ))
 }

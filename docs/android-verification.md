@@ -160,6 +160,20 @@ V2352A / Android 16，隔离包 `com.algorithmmirror.verify`：
 
 设备恢复后的补测顺序建议：先打开首页确认路径展示与暂停 / 跳过，再进入「区间调度的贪心选择」完成主例和端点相接检查题，最后在任意一门 9 类课程的技能面板完成一组步骤练习并退出重进验证步骤恢复。
 
+## 阶段 N 待验清单（2026-12-23）
+
+构建与静态验证（本轮实际执行）：Debug / Trial 各 208 项 JVM 测试通过；Python 92 项（11 跳过）；Lint 各 0 错误、1 条既有 Kotlin 版本提示；`assembleDebug` / `assembleTrial` 成功；`verify_mobile.py` 通过 28 门课程资产与包审计。Debug SHA-256 `7a791d81846c2b187c290bb33213196e056c8aa5bc718fd795ceee24c9be091f`（10,440,135 字节），Trial `ade6b44e124e95754a98006c0e4aa5c0a994b38efa813ede1fcb51edb49298b6`（7,476,682 字节）。
+
+真机验证：**未执行**。本轮 `adb devices` 仍无连接设备，阶段 L 继续未补测。以下 Trie 相关项全部待验：
+
+1. 打开「Trie 前缀树」，完成主例插入 `cat` / `car` / `card`：核对共享前缀节点复用、终止标记与伪代码行同步。
+2. 完成 `search("ca")` 与 `startsWith("ca")`，确认「路径存在但不是完整单词」的提示与结果；切换词是前缀、重复插入、缺失路径、单字符与空串。
+3. 步骤练习两种 seed 变体的错答解释、重选、上一步、重置和离开重进恢复。
+4. 窄屏 320 dp 下分层节点与路径是否可读、可滚动；1.5 倍字体、横竖屏、移除动画与 TalkBack。
+5. 今日路径把 Trie 设为没掌握 / 继续练习后，排序、理由与步骤练习直达是否一致。
+
+在设备结果产生前，上述只能记为「待验」。
+
 ## 阶段 M 待验清单（2026-12-23）
 
 构建与静态验证（本轮实际执行）：Debug / Trial 各 200 项 JVM 测试通过；Python 87 项（11 跳过）；Lint 各 0 错误、1 条既有 Kotlin 版本提示；`assembleDebug` / `assembleTrial` 成功；`verify_mobile.py` 通过 27 门课程资产与包审计。Debug SHA-256 `d26c643c55b448f7f5f69af2f874fe4ca4118527cf73c4cbe20a1119e45d9f90`（10,425,053 字节），Trial `2797e9cc8a3ccc4961d6b68e19e8ecd94ecd11ff6383d9e3c663d6c2ff99708a`（7,459,790 字节）。

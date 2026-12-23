@@ -131,7 +131,13 @@ internal enum class CourseInteraction(
         TrainingChoice("repeat", "变式 · 重复前后缀"), TrainingChoice("fallback", "变式 · 连续回退"),
         TrainingChoice("overlap", "变式 · 重叠匹配"), TrainingChoice("longPattern", "边界 · 模式串更长"),
         TrainingChoice("emptyText", "边界 · 空文本"), TrainingChoice("emptyPattern", "边界 · 空模式"),
-    ), requiredIds = setOf("sample", "none", "overlap"));
+    ), requiredIds = setOf("sample", "none", "overlap")),
+    TRIE_LOOKUP(listOf(
+        TrainingChoice("sample", "主例 · cat / car / card"), TrainingChoice("prefixWord", "变式 · 词是另一个词的前缀"),
+        TrainingChoice("duplicate", "变式 · 重复插入"), TrainingChoice("branch", "变式 · 共享前缀分支"),
+        TrainingChoice("missing", "边界 · 缺失路径"), TrainingChoice("single", "边界 · 单字符"),
+        TrainingChoice("empty", "边界 · 空字符串定义"),
+    ), requiredIds = setOf("sample", "prefixWord", "missing"));
 
     val guidedChoice get() = this == LOWER_BOUND || this == TOPOLOGICAL
     val skill get() = when (this) {
@@ -150,6 +156,7 @@ internal enum class CourseInteraction(
         LCS_TABLE -> "二维 DP · 转移方向"
         MONOTONIC_DEQUE -> "单调队列 · 窗口最大值"
         KMP_MATCH -> "KMP · 前缀函数与失配回退"
+        TRIE_LOOKUP -> "Trie · 共享前缀与完整单词"
         else -> null
     }
     val connectivity get() = this == UNION_FIND || this == KRUSKAL
@@ -175,6 +182,7 @@ internal enum class CourseInteraction(
         LCS_TABLE -> Difficulty.LCS
         MONOTONIC_DEQUE -> Difficulty.DEQUE
         KMP_MATCH -> Difficulty.KMP
+        TRIE_LOOKUP -> Difficulty.TRIE
     }
     val isTrace: Boolean get() = referenceOperation == null
     val requiredOperations: List<TrainingChoice> get() = if (requiredIds != null) operations.filter {
@@ -219,6 +227,13 @@ internal enum class CourseInteraction(
             .result.joinToString(",")
         KMP_MATCH -> kmpTrace(kmpCase("sample").first, kmpCase("sample").second).last()
             .matches.joinToString(",")
+        TRIE_LOOKUP -> {
+            val case = trieCase("sample")
+            val frames = trieTrace(case.words, case.queries)
+            val search = frames.first { it.action == TrieAction.SEARCH_RESULT && it.word == "ca" }
+            val prefix = frames.first { it.action == TrieAction.PREFIX_RESULT && it.word == "ca" }
+            "${search.result} / ${prefix.result}"
+        }
         else -> run(checkNotNull(referenceOperation)).answerValue
     }
 

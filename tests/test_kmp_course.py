@@ -29,7 +29,7 @@ def all_strings(alphabet, length):
 class KmpCourseTest(unittest.TestCase):
     def test_lesson_asset_and_answer(self):
         lessons = {item["id"]: item for item in load_lessons()}
-        self.assertEqual(len(lessons), 27)
+        self.assertEqual(len(lessons), 28)
         lesson = lessons["kmp-string-match"]
         self.assertEqual((lesson["category"], lesson["interactionType"]), ("STRING", "KMP_MATCH"))
         self.assertEqual(lesson["prerequisiteIds"], ["sliding-window-distinct", "prefix-range-sum"])

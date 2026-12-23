@@ -1014,6 +1014,49 @@
       "source": "算法镜原创 · KMP 前缀函数与失配回退轨迹",
       "license": "项目原创，随算法镜分发",
       "reviewStatus": "reviewed"
+    },
+    {
+      "id": "trie-prefix-tree",
+      "version": 1,
+      "category": "STRING",
+      "title": "Trie 前缀树：插入、查找与前缀匹配",
+      "objective": "在共享前缀的树上完成插入与查询，区分「完整单词」和「只是前缀」。",
+      "prerequisites": [
+        "树的递归遍历",
+        "KMP 字符串匹配"
+      ],
+      "prerequisiteIds": [
+        "tree-orders",
+        "kmp-string-match"
+      ],
+      "estimatedMinutes": 3,
+      "explanation": "插入时从根出发，逐字符检查子边：已存在就复用，缺失才新建，最后一个字符所在节点标记为单词结尾。search 走完整条路径后必须看到终止标记；startsWith 只要路径走得通就返回 true。共享前缀（cat / car / card 共用 c、a）、重复插入（只确认标记，不再建节点）和缺失边（立即 false）都由同一条插入 / 查询轨迹呈现。空串不参与插入，search(\"\") 为 false，startsWith(\"\") 视为空前缀、返回 true。",
+      "interactionType": "TRIE_LOOKUP",
+      "check": {
+        "prompt": "依次插入 cat、car、card 后，search(\"ca\") 与 startsWith(\"ca\") 分别返回？",
+        "options": [
+          {
+            "id": "false / true",
+            "label": "false / true"
+          },
+          {
+            "id": "true / true",
+            "label": "true / true"
+          },
+          {
+            "id": "false / false",
+            "label": "false / false"
+          },
+          {
+            "id": "true / false",
+            "label": "true / false"
+          }
+        ],
+        "basis": "ca 的路径存在，但该节点没有终止标记，所以 search 返回 false；startsWith 只要求前缀路径存在，返回 true。"
+      },
+      "source": "算法镜原创 · Trie 插入 / 查询共享前缀轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
     }
   ]
 }

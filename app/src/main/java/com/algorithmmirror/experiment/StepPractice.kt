@@ -30,7 +30,7 @@ private fun rotate(options: List<String>, seed: Int): List<String> {
     return options.drop(shift) + options.take(shift)
 }
 
-/** 由现有确定性轨迹生成步骤练习：27 类交互，每类两种固定 seed 变式。 */
+/** 由现有确定性轨迹生成步骤练习：28 类交互，每类两种固定 seed 变式。 */
 internal fun stepPractice(kind: CourseInteraction, seed: Int): StepPractice = when (kind) {
     CourseInteraction.BINARY_BOUNDARY -> binaryPractice(seed)
     CourseInteraction.MIN_HEAP -> heapPractice(seed)
@@ -59,6 +59,7 @@ internal fun stepPractice(kind: CourseInteraction, seed: Int): StepPractice = wh
     CourseInteraction.LCS_TABLE -> lcsPractice(seed)
     CourseInteraction.MONOTONIC_DEQUE -> dequePractice(seed)
     CourseInteraction.KMP_MATCH -> kmpPractice(seed)
+    CourseInteraction.TRIE_LOOKUP -> triePractice(seed)
 }
 
 private fun choiceQuestion(
@@ -1139,4 +1140,95 @@ private fun kmpPractice(seed: Int): StepPractice {
         )
     }
     return StepPractice(CourseInteraction.KMP_MATCH, seed, kmpCode, steps)
+}
+
+private fun triePractice(seed: Int): StepPractice {
+    val case = trieCase(trieScenario(seed))
+    val frames = trieTrace(case.words, case.queries)
+    val inserted = case.words.filter { it.isNotEmpty() }
+    val steps = frames.mapIndexed { index, frame ->
+        val current = frame.nodes.firstOrNull { it.id == frame.path.lastOrNull() }
+        val phaseLabel = if (frame.phase == TriePhase.BUILD) "插入" else "查询"
+        val queryLabel = frame.queryKind?.label ?: ""
+        val question = when (frame.action) {
+            TrieAction.CREATE -> choiceQuestion(
+                "边 '${frame.nodes.last().char}' 还不存在，怎么处理？",
+                "新建节点并挂到当前节点", "直接返回 false",
+                "插入时会按需创建缺失的边，只有查询才会因为缺边失败。",
+                index,
+            )
+            TrieAction.VISIT -> choiceQuestion(
+                "边 '${frame.nodes.last().char}' 已存在，怎么走？",
+                "复用已有节点并沿边前进", "再新建一个重复节点",
+                "共享前缀只保留一个节点，不能重复建边。",
+                index,
+            )
+            TrieAction.MARK -> choiceQuestion(
+                "单词 \"${frame.word}\" 走完，最后要做什么？",
+                "标记当前节点为单词结尾", "删除当前节点",
+                "终止标记让 search 区分「完整单词」和「只是前缀」。",
+                index,
+            )
+            TrieAction.QUERY_START -> choiceQuestion(
+                "${queryLabel}(\"${frame.word}\") 从哪个节点开始？",
+                "根节点", "上次插入停留的节点",
+                "每次查询都从根出发，不能沿用上一次的游标。",
+                index,
+            )
+            TrieAction.STEP -> {
+                val depth = checkNotNull(current).depth
+                choiceQuestion(
+                    "沿边 '${checkNotNull(current).char}' 前进后，当前深度是多少？",
+                    "$depth", "${depth - 1}",
+                    "每走一条边深度加一，根节点深度为 0。",
+                    index,
+                )
+            }
+            TrieAction.MISS -> choiceQuestion(
+                "缺少字符 '${frame.missing}' 的边，${queryLabel} 返回什么？",
+                "返回 false", "返回 true",
+                "路径都走不通，说明既不是单词也不是前缀。",
+                index,
+            )
+            TrieAction.SEARCH_RESULT -> choiceQuestion(
+                "search(\"${frame.word}\") 的结果？",
+                "${frame.result}", "${!checkNotNull(frame.result)}",
+                if (frame.result == true) "走完且当前节点带终止标记，说明是完整单词。"
+                else "路径可能存在，但没有终止标记时只能算前缀，search 返回 false。",
+                index,
+            )
+            TrieAction.PREFIX_RESULT -> choiceQuestion(
+                "startsWith(\"${frame.word}\") 的结果？",
+                "${frame.result}", "${!checkNotNull(frame.result)}",
+                "前缀查询只要路径走得通就返回 true，不要求终止标记。",
+                index,
+            )
+            else -> null
+        }
+        PracticeStep(
+            title = "Trie · $phaseLabel${if (frame.word.isNotEmpty()) " \"${frame.word}\"" else ""}",
+            lines = listOf(
+                "已插入：${inserted.joinToString("、").ifEmpty { "空集合" }}",
+                "当前路径：${frame.path.map { id -> frame.nodes.first { it.id == id }.char?.toString() ?: "根" }.joinToString(" → ")}",
+                "当前节点：深度 ${current?.depth ?: 0}${if (current?.terminal == true) " · 单词结尾" else ""}",
+                frame.note,
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                TrieAction.START -> "建立根节点，根节点不对应任何字符。"
+                TrieAction.VISIT -> "前缀已存在，复用这条边。"
+                TrieAction.CREATE -> "缺少这条边，新建节点。"
+                TrieAction.MARK -> if (frame.note.startsWith("重复插入")) "重复插入不再新建节点，只确认终止标记。"
+                else "写入终止标记，表示到这里是一个完整单词。"
+                TrieAction.QUERY_START -> "从根节点开始查询。"
+                TrieAction.STEP -> "沿已有边前进。"
+                TrieAction.MISS -> "缺少边，路径中断。"
+                TrieAction.SEARCH_RESULT -> "search 读取终止标记得到结果。"
+                TrieAction.PREFIX_RESULT -> "startsWith 只要路径存在就成立。"
+                TrieAction.FINISH -> "所有查询结束。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.TRIE_LOOKUP, seed, trieCode, steps)
 }

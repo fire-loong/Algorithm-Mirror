@@ -92,6 +92,7 @@ internal fun GuidedCourseExercise(lesson: CourseLesson, attempt: CourseAttempt, 
             CourseInteraction.LCS_TABLE -> LcsExercise(scenario, attempt.traceStep, move)
             CourseInteraction.MONOTONIC_DEQUE -> MonotonicDequeExercise(scenario, attempt.traceStep, move)
             CourseInteraction.KMP_MATCH -> KmpExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.TRIE_LOOKUP -> TrieExercise(scenario, attempt.traceStep, move)
             else -> error("本课使用运行对照")
         }
     }

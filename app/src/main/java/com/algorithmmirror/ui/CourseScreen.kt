@@ -268,6 +268,7 @@ private fun LessonBody(
             CourseInteraction.SLIDING_WINDOW -> CourseInteraction.MONOTONIC_DEQUE to "下一课 · 单调队列最大值"
             CourseInteraction.MONOTONIC_DEQUE -> CourseInteraction.SLIDING_WINDOW to "回看 · 滑动窗口"
             CourseInteraction.KMP_MATCH -> CourseInteraction.PREFIX_SUM to "回看 · 前缀和"
+            CourseInteraction.TRIE_LOOKUP -> CourseInteraction.KMP_MATCH to "回看 · KMP 前缀函数"
             else -> null
         }
         related?.let { (kind, label) -> TextButton(onClick = { onRelated(kind) }) { Text(label) } }

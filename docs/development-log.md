@@ -2,6 +2,15 @@
 
 本页保留项目里程碑和可追溯证据摘要，避免重复操作手册与测试细节。阶段功能以源码为准，复验步骤见[Android 验收指南](android-verification.md)、[课程操作说明](courses.md)、[工程验收](engineering-acceptance.md)和[C++ 验证说明](cpp-verification.md)。完整变更可从 Git 提交历史追溯。
 
+## 2026-12-23 · 阶段 L–N Trie 前缀树微课
+
+- **阶段 L 未执行**：`adb devices` 仍无连接设备；27 类视觉、今日路径、单调队列与 KMP 课的设备验收继续待验，未记录通过。
+- **阶段 N**：新增 `TrieCourse.kt`，用一条 `trieTrace` 完成插入与查询：插入复用已有边或新建节点并写终止标记；`search` 走完整条路径后读取终止标记，`startsWith` 走通即 true；缺边立即 false。覆盖共享前缀、词是另一个词的前缀、重复插入、共享前缀分支、缺失路径、单字符与空字符串定义（空串不插入，`search("")` 为 false，`startsWith("")` 为 true）。
+- **阶段 N 交互**：课程页 `TrieExercise` 用按钮逐步完成插入、精确查找与前缀查询，错答解释后可重试；`StepPractice` 新增 `triePractice`，两种固定 seed 变体分别覆盖共享前缀分支和「词是前缀」；错因新增 `TRIE`，检查题、先修 `tree-orders` + `kmp-string-match`、复习与今日路径接入。
+- **阶段 N 视觉**：Trie 节点按深度分层展示，字符为标签、单词结尾标「词」、当前路径高亮；路径与已走字符复用 `ArrayVisual`，窄屏可换行 / 横向滚动，所有操作有按钮替代。
+- **独立对照**：JVM 用朴素集合对全部场景及 0–3 个词、词长 0–2 的组合穷举校验 `search` / `startsWith`，并校验节点 id / parent / depth、终止标记与共享前缀复用；Python `test_trie_course.py` 再独立实现一次集合并核对资产与先修无环。
+- **验证（本轮实际执行）**：Debug / Trial 各 208 项 JVM 测试通过；Python 92 项（11 跳过）；Lint 各 0 错误、1 条既有 Kotlin 版本提示；双 APK 构建成功；`verify_mobile.py` 通过 28 门课程资产与包审计。Debug SHA-256 `7a791d81846c2b187c290bb33213196e056c8aa5bc718fd795ceee24c9be091f`（10,440,135 字节），Trial `ade6b44e124e95754a98006c0e4aa5c0a994b38efa813ede1fcb51edb49298b6`（7,476,682 字节）。
+
 ## 2026-12-23 · 阶段 L–M KMP 字符串匹配微课
 
 - **阶段 L 未执行**：`adb devices` 仅返回设备列表标题，无连接设备；26 类步骤视觉、今日路径、单调队列课的真机触控与窄屏 / 大字号 / 横竖屏 / 移除动画 / TalkBack 均待验，未记录设备通过。
