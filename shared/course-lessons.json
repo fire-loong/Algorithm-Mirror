@@ -971,6 +971,49 @@
       "source": "算法镜原创 · 单调队列双端队列轨迹",
       "license": "项目原创，随算法镜分发",
       "reviewStatus": "reviewed"
+    },
+    {
+      "id": "kmp-string-match",
+      "version": 1,
+      "category": "STRING",
+      "title": "KMP 字符串匹配与前缀函数",
+      "objective": "先构建模式串的前缀函数，再在失配时只回退 j，完成线性扫描并找出重叠匹配。",
+      "prerequisites": [
+        "滑动窗口",
+        "前缀和"
+      ],
+      "prerequisiteIds": [
+        "sliding-window-distinct",
+        "prefix-range-sum"
+      ],
+      "estimatedMinutes": 4,
+      "explanation": "pi[i] 是模式串 p[0..i] 的最长相等前后缀长度。构建时 i 扫描模式串、j 记录当前前后缀长度；p[i] 与 p[j] 失配就把 j 回退到 pi[j-1]，相等则 j 加一后写入 pi[i]。搜索阶段用同一套回退规则：文本与模式失配时只把 j 回退到 pi[j-1]，文本下标 i 不后退。当 j 等于模式长度说明命中，起点是 i − m + 1；随后把 j 设为 pi[j-1] 继续寻找重叠匹配。空文本、空模式以及模式长于文本都定义为没有匹配。",
+      "interactionType": "KMP_MATCH",
+      "check": {
+        "prompt": "文本 abababab，模式 abab，命中起点是？",
+        "options": [
+          {
+            "id": "0,2,4",
+            "label": "0,2,4"
+          },
+          {
+            "id": "0,4",
+            "label": "0,4"
+          },
+          {
+            "id": "0,2,4,6",
+            "label": "0,2,4,6"
+          },
+          {
+            "id": "1,3,5",
+            "label": "1,3,5"
+          }
+        ],
+        "basis": "命中起点 0 后 j 回退到 pi[3] = 2，因此 2 和 4 也能命中；起点 6 剩余字符不足，不再命中。"
+      },
+      "source": "算法镜原创 · KMP 前缀函数与失配回退轨迹",
+      "license": "项目原创，随算法镜分发",
+      "reviewStatus": "reviewed"
     }
   ]
 }

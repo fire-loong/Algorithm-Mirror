@@ -27,7 +27,7 @@ def all_sequences(pool, length):
 class MonotonicDequeCourseTest(unittest.TestCase):
     def test_lesson_asset_and_answer(self):
         lessons = {item["id"]: item for item in load_lessons()}
-        self.assertEqual(len(lessons), 26)
+        self.assertEqual(len(lessons), 27)
         lesson = lessons["sliding-window-maximum"]
         self.assertEqual((lesson["category"], lesson["interactionType"]), ("LINEAR", "MONOTONIC_DEQUE"))
         self.assertEqual(lesson["prerequisiteIds"],

@@ -6,7 +6,7 @@
 
 [移动端评审与三分钟演示](docs/mobile-acceptance.md)保留迁移前设备基线及验收缺口；当前课程操作以[课程目录与微课](docs/courses.md)为准。[匿名试用单](docs/student-trial.md)作为未来可能使用的协议保留；用户当前暂缓真实学生试用，尚无试用结果。
 
-六阶段续开发已落地：课程目录、复习与快捷方式、八门新增算法微课、可选通知与桌面小组件、文本与链接分享导入。课程体系随后加入并查集、Kruskal、lower_bound、拓扑排序、滑动窗口、0-1 背包、前缀和与差分数组、单调栈、零钱兑换、区间调度、回溯子集、最长公共子序列和单调队列，目录共有 26 门离线微课。首页按先修关系和复习状态生成 2–3 项「今日路径」，含手动没掌握 / 继续练习排序、跳过计数与暂停恢复；全部 26 类课程的换题练习都使用轨迹驱动、按结构可视化的步骤预测。现支持本机拍照、图片及 PDF 单页采集，裁剪图经用户逐次确认后上传云端 OCR，校对后可选择对应课程。
+六阶段续开发已落地：课程目录、复习与快捷方式、八门新增算法微课、可选通知与桌面小组件、文本与链接分享导入。课程体系随后加入并查集、Kruskal、lower_bound、拓扑排序、滑动窗口、0-1 背包、前缀和与差分数组、单调栈、零钱兑换、区间调度、回溯子集、最长公共子序列、单调队列和 KMP 字符串匹配，目录共有 27 门离线微课。首页按先修关系和复习状态生成 2–3 项「今日路径」，含手动没掌握 / 继续练习排序、跳过计数与暂停恢复；全部 27 类课程的换题练习都使用轨迹驱动、按结构可视化的步骤预测。现支持本机拍照、图片及 PDF 单页采集，裁剪图经用户逐次确认后上传云端 OCR，校对后可选择对应课程。
 
 当前功能、验证证据、限制及下一步见[当前项目状态](docs/current-status.md)。云端网关、Android 云端 OCR 与错答换讲法已接入，设备内模型已移除；[云端迁移真机验收](docs/device-cloud-acceptance.md)已通过。用户当前希望继续强化算法互动和个性化练习，范围见[功能开发下一阶段任务书](docs/functional-next-stage.md)；部署上线与真实学生试用暂缓。云端模型的既有接口与限制仍见[云端模型接入与迁移任务书](docs/cloud-model-integration.md)。
 
@@ -16,7 +16,7 @@
 
 ## 功能
 
-- 离线课程目录、26 门微课、断点续学、先修校验的今日路径、可解释的本机推荐、技能自评、结构化步骤可视化、变式与间隔复习。
+- 离线课程目录、27 门微课、断点续学、先修校验的今日路径、可解释的本机推荐、技能自评、结构化步骤可视化、变式与间隔复习。
 - 二分查找、滑动窗口、链表反转、BFS 与 Dijkstra、栈、队列、排序、DFS、树、最小堆和 0-1 背包的交互实验。
 - 在「连通性与最小生成树」点选节点对、跟踪路径压缩，再逐边判断 Kruskal 是否成环。[两分钟演示](docs/courses.md#两分钟演示)
 - 用户开启后才运行的复习通知、Android 快捷方式及待学桌面组件。
@@ -48,7 +48,7 @@ if (Test-Path .local/sdk/platforms/android-35/android.jar) {
 .\gradlew.bat --offline --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleTrial :app:testTrialUnitTest :app:lintTrial
 ```
 
-构建后执行 `python -X utf8 tools/verify_mobile.py`，使用 Android Build Tools 34.0.0 检查两个 APK 的签名、版本、权限、完整性、26 门课程资产，并确认包内不存在 Tesseract、`traineddata` 或 `/ocr/` 资源，同时读取刚生成的单测与 Lint 报告。Trial 与 Debug 都声明 INTERNET；Trial 不配置明文流量，只能访问 HTTPS 网关。
+构建后执行 `python -X utf8 tools/verify_mobile.py`，使用 Android Build Tools 34.0.0 检查两个 APK 的签名、版本、权限、完整性、27 门课程资产，并确认包内不存在 Tesseract、`traineddata` 或 `/ocr/` 资源，同时读取刚生成的单测与 Lint 报告。Trial 与 Debug 都声明 INTERNET；Trial 不配置明文流量，只能访问 HTTPS 网关。
 
 Debug APK 输出至 `app/build/outputs/apk/debug/app-debug.apk`，Trial APK 输出至 `app/build/outputs/apk/trial/app-trial.apk`。测试和 Lint 报告在 `app/build/reports/`。
 

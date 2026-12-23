@@ -45,7 +45,7 @@ def inspect(variant):
         content = archive.read("assets/course-lessons.json")
         assert content == (ROOT / "shared/course-lessons.json").read_bytes()
         lessons = json.loads(content)["lessons"]
-        assert len({item["id"] for item in lessons}) == len(lessons) == 26
+        assert len({item["id"] for item in lessons}) == len(lessons) == 27
         assert all(item["version"] > 0 and item["license"] and item["source"] and
                    item["reviewStatus"] == "reviewed" for item in lessons)
         for file in (ROOT / "app/src/main/assets").rglob("*"):

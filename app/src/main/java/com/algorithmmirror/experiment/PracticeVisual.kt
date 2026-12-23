@@ -84,6 +84,17 @@ internal data class DpTableVisual(
     val note: String? = null,
 ) : PracticeVisual
 
+/** 文本与模式串的对齐视图：标出当前 i / j 与命中起点，供字符串匹配使用。 */
+internal data class TextAlignVisual(
+    val text: String,
+    val pattern: String,
+    val phase: String,
+    val textIndex: Int,
+    val patternIndex: Int,
+    val matches: List<Int> = emptyList(),
+    val note: String? = null,
+) : PracticeVisual
+
 /** 需要同时观察两块结构时组合展示，例如数组 + 栈、图 + 栈。 */
 internal data class CompositeVisual(val parts: List<PracticeVisual>) : PracticeVisual
 
@@ -101,6 +112,8 @@ internal fun PracticeVisual.describe(): String = when (this) {
     is UnionFindVisual -> "parent " + parent.joinToString(", ") + (note?.let { " · $it" } ?: "")
     is TreeVisual -> "树节点 " + nodes.size + " 个" + (note?.let { " · $it" } ?: "")
     is DpTableVisual -> "dp 表 " + rows.size + " 行 × " + (rows.firstOrNull()?.size ?: 0) + " 列，当前 [$row][$col]" +
+        (note?.let { " · $it" } ?: "")
+    is TextAlignVisual -> "文本 \"$text\"，模式 \"$pattern\"，当前 i=$textIndex，j=$patternIndex，命中 $matches" +
         (note?.let { " · $it" } ?: "")
     is CompositeVisual -> parts.joinToString("；") { it.describe() }
 }
@@ -142,6 +155,7 @@ private fun practiceVisuals(kind: CourseInteraction, seed: Int): List<PracticeVi
     CourseInteraction.BACKTRACK_SUBSETS -> backtrackVisuals(seed)
     CourseInteraction.LCS_TABLE -> lcsVisuals(seed)
     CourseInteraction.MONOTONIC_DEQUE -> dequeVisuals(seed)
+    CourseInteraction.KMP_MATCH -> kmpVisuals(seed)
 }
 
 private fun numbers(values: List<Int>) = values.map(Int::toString)
@@ -576,6 +590,34 @@ private fun dequeVisuals(seed: Int): List<PracticeVisual> {
                 frame.result.map(Int::toString),
                 note = "已输出的窗口最大值",
             ),
+        ))
+    }
+}
+
+private fun kmpVisuals(seed: Int): List<PracticeVisual> {
+    val (text, pattern) = kmpCase(kmpScenario(seed))
+    return kmpTrace(text, pattern).map { frame ->
+        CompositeVisual(listOf(
+            TextAlignVisual(
+                text = text,
+                pattern = pattern,
+                phase = frame.phase.name,
+                textIndex = frame.i,
+                patternIndex = frame.j,
+                matches = frame.matches,
+                note = when (frame.phase) {
+                    KmpPhase.PREFIX -> "前缀函数：i = ${frame.i}，j = ${frame.j} · ${frame.action.name}"
+                    KmpPhase.SEARCH -> "搜索：i = ${frame.i}，j = ${frame.j}，命中 ${frame.matches} · ${frame.action.name}"
+                },
+            ),
+            ArrayVisual(
+                frame.pi.map { it?.toString() ?: "?" },
+                active = if (frame.phase == KmpPhase.PREFIX) {
+                    setOf(frame.i).filter { it in frame.pi.indices }.toSet()
+                } else emptySet(),
+                note = "pi 前缀函数（? 表示尚未计算）",
+            ),
+            ArrayVisual(frame.matches.map(Int::toString), note = "已命中起点"),
         ))
     }
 }

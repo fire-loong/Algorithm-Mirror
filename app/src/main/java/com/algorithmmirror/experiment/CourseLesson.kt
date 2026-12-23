@@ -19,6 +19,7 @@ internal enum class CourseTopic(val title: String, val experiments: List<CourseE
     TREE("树与递归", emptyList()),
     DP("动态规划", emptyList()),
     GREEDY("贪心与区间", emptyList()),
+    STRING("字符串匹配", emptyList()),
 }
 
 internal data class CourseCheck(val prompt: String, val options: List<TrainingChoice>, val basis: String)
@@ -123,7 +124,14 @@ internal enum class CourseInteraction(
         TrainingChoice("sample", "主例 · 窗口 3"), TrainingChoice("boundary", "边界 · 窗口等于数组"),
         TrainingChoice("duplicate", "变式 · 重复值"), TrainingChoice("negative", "变式 · 负数"),
         TrainingChoice("empty", "边界 · 空数组"),
-    ), requiredIds = setOf("sample", "boundary", "negative"));
+    ), requiredIds = setOf("sample", "boundary", "negative")),
+    KMP_MATCH(listOf(
+        TrainingChoice("sample", "主例 · 重叠命中"), TrainingChoice("full", "变式 · 完全匹配"),
+        TrainingChoice("none", "变式 · 无匹配"), TrainingChoice("single", "边界 · 单字符"),
+        TrainingChoice("repeat", "变式 · 重复前后缀"), TrainingChoice("fallback", "变式 · 连续回退"),
+        TrainingChoice("overlap", "变式 · 重叠匹配"), TrainingChoice("longPattern", "边界 · 模式串更长"),
+        TrainingChoice("emptyText", "边界 · 空文本"), TrainingChoice("emptyPattern", "边界 · 空模式"),
+    ), requiredIds = setOf("sample", "none", "overlap"));
 
     val guidedChoice get() = this == LOWER_BOUND || this == TOPOLOGICAL
     val skill get() = when (this) {
@@ -141,6 +149,7 @@ internal enum class CourseInteraction(
         BACKTRACK_SUBSETS -> "回溯 · 选与不选"
         LCS_TABLE -> "二维 DP · 转移方向"
         MONOTONIC_DEQUE -> "单调队列 · 窗口最大值"
+        KMP_MATCH -> "KMP · 前缀函数与失配回退"
         else -> null
     }
     val connectivity get() = this == UNION_FIND || this == KRUSKAL
@@ -165,6 +174,7 @@ internal enum class CourseInteraction(
         BACKTRACK_SUBSETS -> Difficulty.BACKTRACK
         LCS_TABLE -> Difficulty.LCS
         MONOTONIC_DEQUE -> Difficulty.DEQUE
+        KMP_MATCH -> Difficulty.KMP
     }
     val isTrace: Boolean get() = referenceOperation == null
     val requiredOperations: List<TrainingChoice> get() = if (requiredIds != null) operations.filter {
@@ -207,6 +217,8 @@ internal enum class CourseInteraction(
         LCS_TABLE -> lcsTrace("abcde", "ace").last().value.toString()
         MONOTONIC_DEQUE -> dequeTrace(dequeCase("sample").first, dequeCase("sample").second).last()
             .result.joinToString(",")
+        KMP_MATCH -> kmpTrace(kmpCase("sample").first, kmpCase("sample").second).last()
+            .matches.joinToString(",")
         else -> run(checkNotNull(referenceOperation)).answerValue
     }
 

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -22,6 +23,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.algorithmmirror.experiment.ArrayVisual
 import com.algorithmmirror.experiment.CompositeVisual
@@ -32,6 +35,7 @@ import com.algorithmmirror.experiment.ListVisual
 import com.algorithmmirror.experiment.PracticeVisual
 import com.algorithmmirror.experiment.QueueVisual
 import com.algorithmmirror.experiment.StackVisual
+import com.algorithmmirror.experiment.TextAlignVisual
 import com.algorithmmirror.experiment.TreeVisual
 import com.algorithmmirror.experiment.UnionFindVisual
 import com.algorithmmirror.experiment.describe
@@ -58,6 +62,7 @@ internal fun PracticeVisualView(visual: PracticeVisual) {
             is UnionFindVisual -> UnionView(visual)
             is TreeVisual -> TreeView(visual)
             is DpTableVisual -> DpTableView(visual)
+            is TextAlignVisual -> TextAlignView(visual)
             is CompositeVisual -> visual.parts.forEach { PracticeVisualView(it) }
         }
         visual.noteLine()?.let { Text(it, style = StudyStyle.caption, color = SecondaryText) }
@@ -74,6 +79,7 @@ private fun PracticeVisual.noteLine(): String? = when (this) {
     is UnionFindVisual -> note
     is TreeVisual -> note
     is DpTableVisual -> note
+    is TextAlignVisual -> note
     is CompositeVisual -> null
 }
 
@@ -289,6 +295,65 @@ private fun TreeView(visual: TreeVisual) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TextAlignView(visual: TextAlignVisual) {
+    val searching = visual.phase == "SEARCH"
+    val offset = if (searching) (visual.textIndex - visual.patternIndex).coerceAtLeast(0) else 0
+    Column(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("i", Modifier.width(44.dp), style = MaterialTheme.typography.labelSmall, color = SecondaryText)
+            visual.text.indices.forEach { index ->
+                Text("$index", Modifier.width(30.dp), style = MaterialTheme.typography.labelSmall, color = SecondaryText)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("文本", Modifier.width(44.dp), style = MaterialTheme.typography.labelSmall, color = SecondaryText)
+            visual.text.forEachIndexed { index, char ->
+                val matched = visual.matches.any { index >= it && index < it + visual.pattern.length }
+                AlignCell(char.toString(), active = searching && index == visual.textIndex, matched = matched,
+                    role = "文本第 $index 位")
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("模式", Modifier.width(44.dp), style = MaterialTheme.typography.labelSmall, color = SecondaryText)
+            if (offset > 0) Spacer(Modifier.width((30 * offset).dp))
+            visual.pattern.forEachIndexed { index, char ->
+                AlignCell(char.toString(), active = index == visual.patternIndex, matched = false,
+                    role = "模式第 $index 位")
+            }
+        }
+        Text(
+            if (searching) "搜索阶段 · 模式对齐起点 ${(visual.textIndex - visual.patternIndex).coerceAtLeast(0)}"
+            else "前缀函数阶段 · 比较模式串内部前后缀",
+            style = StudyStyle.caption, color = SecondaryText,
+        )
+    }
+}
+
+@Composable
+private fun AlignCell(value: String, active: Boolean, matched: Boolean, role: String) {
+    Surface(
+        color = if (active || matched) MintPanel else Ink,
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, motionColor(if (active) Amber else Divider)),
+        modifier = Modifier.width(30.dp).padding(1.dp).clearAndSetSemantics {
+            contentDescription = "$role，字符 $value" + if (active) "，当前比较" else if (matched) "，已命中" else ""
+        },
+    ) {
+        Text(
+            value,
+            Modifier.padding(vertical = 5.dp),
+            color = motionColor(if (active) Amber else PrimaryText),
+            style = MaterialTheme.typography.labelLarge,
+            fontFamily = FontFamily.Monospace,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

@@ -2,6 +2,15 @@
 
 本页保留项目里程碑和可追溯证据摘要，避免重复操作手册与测试细节。阶段功能以源码为准，复验步骤见[Android 验收指南](android-verification.md)、[课程操作说明](courses.md)、[工程验收](engineering-acceptance.md)和[C++ 验证说明](cpp-verification.md)。完整变更可从 Git 提交历史追溯。
 
+## 2026-12-23 · 阶段 L–M KMP 字符串匹配微课
+
+- **阶段 L 未执行**：`adb devices` 仅返回设备列表标题，无连接设备；26 类步骤视觉、今日路径、单调队列课的真机触控与窄屏 / 大字号 / 横竖屏 / 移除动画 / TalkBack 均待验，未记录设备通过。
+- **阶段 M**：新增 `KmpCourse.kt`，用一条 `kmpTrace` 同时生成前缀函数构建与文本搜索，帧携带 `text / pattern / pi / i / j / matches`，并驱动步骤题目、答案、伪代码行（`kmpCode`）和视觉。失配只回退 `j = pi[j-1]`，文本 `i` 不后退；命中后 `j = pi[j-1]` 以发现重叠匹配。边界定义为空文本、空模式、模式长于文本都返回无匹配。
+- **阶段 M 交互**：课程页 `KmpExercise` 提供逐步预测与错答解释；`StepPractice` 新增 `kmpPractice`，两种固定 seed 变体分别覆盖重叠命中与连续回退；错因新增 `KMP`，检查题、先修 `sliding-window-distinct` + `prefix-range-sum` 与复习 / 今日路径通用逻辑接入。
+- **阶段 M 视觉**：`PracticeVisual` 新增 `TextAlignVisual`（文本下标行、按 `i − j` 对齐的模式行、当前比较与命中高亮），并复用 `ArrayVisual` 展示 `pi` 与命中数组；整体横向滚动，窄屏可定位当前比较。
+- **独立对照**：JVM 测试用独立朴素匹配对照全部场景并对 0–4 长度文本 / 0–3 长度模式穷举，同时用独立前缀函数参考核对 `pi`、检查 `i` 不回退、连续回退与重叠匹配；Python `test_kmp_course.py` 再独立实现一次朴素匹配并核对资产与先修无环。
+- **验证（本轮实际执行）**：Debug / Trial 各 200 项 JVM 测试通过；Python 87 项（11 跳过）；Lint 各 0 错误、1 条既有 Kotlin 版本提示；双 APK 构建成功；`verify_mobile.py` 通过 27 门课程资产与包审计。Debug SHA-256 `d26c643c55b448f7f5f69af2f874fe4ca4118527cf73c4cbe20a1119e45d9f90`（10,425,053 字节），Trial `2797e9cc8a3ccc4961d6b68e19e8ecd94ecd11ff6383d9e3c663d6c2ff99708a`（7,459,790 字节）。
+
 ## 2026-12-23 · 阶段 J–L 结构化步骤视觉与单调队列微课
 
 - **阶段 J**：新增 `PracticeVisual`（数组、链表、栈、队列、堆、图、并查集、树、二维 dp 表、组合）与 `practiceVisual(kind, seed, index)`；`SkillPanel` 不再把 `PracticeStep.lines` 直接当正文，而是渲染对应结构。26 类交互每一步都有视觉，步骤数与视觉数由同一轨迹保证一致（`PracticeVisualTest` 对 4 个固定 seed 全量校验）。题目、答案、伪代码行、高亮与状态转移仍来自同一条 trace；错答定位与重试、上一步、重置、`practiceStep` 持久化沿用。

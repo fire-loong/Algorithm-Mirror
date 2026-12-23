@@ -67,6 +67,9 @@ class PracticeVisualTest {
         listOf(CourseInteraction.ZERO_ONE_KNAPSACK, CourseInteraction.LCS_TABLE).forEach { kind ->
             assertTrue("$kind 需要 dp 表视觉", visuals(kind, 0).all { it.hasVisual { part -> part is DpTableVisual } })
         }
+        assertTrue(visuals(CourseInteraction.KMP_MATCH, 0).all {
+            it.hasVisual { part -> part is TextAlignVisual } && it.hasVisual { part -> part is ArrayVisual }
+        })
     }
 
     @Test fun visualDimensionsMatchTheTrace() {
@@ -103,7 +106,7 @@ class PracticeVisualTest {
             CourseInteraction.TREE_TRAVERSALS, CourseInteraction.LOWER_BOUND,
             CourseInteraction.SLIDING_WINDOW, CourseInteraction.ZERO_ONE_KNAPSACK,
             CourseInteraction.BACKTRACK_SUBSETS, CourseInteraction.LCS_TABLE,
-            CourseInteraction.MONOTONIC_DEQUE,
+            CourseInteraction.MONOTONIC_DEQUE, CourseInteraction.KMP_MATCH,
         ).forEach { kind ->
             val even = visuals(kind, 0).map { it.describe() }
             val odd = visuals(kind, 1).map { it.describe() }

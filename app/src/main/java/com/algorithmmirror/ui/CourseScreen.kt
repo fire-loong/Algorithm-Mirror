@@ -267,6 +267,7 @@ private fun LessonBody(
             CourseInteraction.LCS_TABLE -> CourseInteraction.COIN_CHANGE to "回看 · 零钱兑换"
             CourseInteraction.SLIDING_WINDOW -> CourseInteraction.MONOTONIC_DEQUE to "下一课 · 单调队列最大值"
             CourseInteraction.MONOTONIC_DEQUE -> CourseInteraction.SLIDING_WINDOW to "回看 · 滑动窗口"
+            CourseInteraction.KMP_MATCH -> CourseInteraction.PREFIX_SUM to "回看 · 前缀和"
             else -> null
         }
         related?.let { (kind, label) -> TextButton(onClick = { onRelated(kind) }) { Text(label) } }

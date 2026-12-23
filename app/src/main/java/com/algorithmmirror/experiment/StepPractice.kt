@@ -30,7 +30,7 @@ private fun rotate(options: List<String>, seed: Int): List<String> {
     return options.drop(shift) + options.take(shift)
 }
 
-/** 由现有确定性轨迹生成步骤练习：26 类交互，每类两种固定 seed 变式。 */
+/** 由现有确定性轨迹生成步骤练习：27 类交互，每类两种固定 seed 变式。 */
 internal fun stepPractice(kind: CourseInteraction, seed: Int): StepPractice = when (kind) {
     CourseInteraction.BINARY_BOUNDARY -> binaryPractice(seed)
     CourseInteraction.MIN_HEAP -> heapPractice(seed)
@@ -58,6 +58,7 @@ internal fun stepPractice(kind: CourseInteraction, seed: Int): StepPractice = wh
     CourseInteraction.BACKTRACK_SUBSETS -> backtrackPractice(seed)
     CourseInteraction.LCS_TABLE -> lcsPractice(seed)
     CourseInteraction.MONOTONIC_DEQUE -> dequePractice(seed)
+    CourseInteraction.KMP_MATCH -> kmpPractice(seed)
 }
 
 private fun choiceQuestion(
@@ -1051,4 +1052,91 @@ private fun dequePractice(seed: Int): StepPractice {
         )
     }
     return StepPractice(CourseInteraction.MONOTONIC_DEQUE, seed, dequeCode, steps)
+}
+
+private fun kmpPractice(seed: Int): StepPractice {
+    val (text, pattern) = kmpCase(kmpScenario(seed))
+    val frames = kmpTrace(text, pattern)
+    val steps = frames.mapIndexed { index, frame ->
+        val phaseLabel = if (frame.phase == KmpPhase.PREFIX) "前缀函数" else "搜索"
+        val question = when (frame.action) {
+            KmpAction.PI_COMPARE -> {
+                val equal = pattern[frame.i] == pattern[frame.j]
+                choiceQuestion(
+                    "比较 p[${frame.i}] = ${pattern[frame.i]} 与 p[${frame.j}] = ${pattern[frame.j]}，相等吗？",
+                    if (equal) "相等" else "不相等",
+                    if (equal) "不相等" else "相等",
+                    "前缀函数只比较模式串自身：相等就让 j 加一，否则沿 pi 回退 j。",
+                    index,
+                )
+            }
+            KmpAction.PI_FALLBACK -> choiceQuestion(
+                "前后缀失配，j 回退到哪里？",
+                "j = ${frame.j}", "j = ${frame.j + 1}",
+                "回退到 pi[j-1]，而不是把 j 直接清零，才能复用已匹配的前缀。",
+                index,
+            )
+            KmpAction.PI_SET -> choiceQuestion(
+                "pi[${frame.i}] 应填多少？",
+                "${frame.j}", if (frame.j == 0) "${frame.j + 1}" else "${frame.j - 1}",
+                "pi[i] 记录 p[0..i] 的最长相等前后缀长度，也就是当前 j。",
+                index,
+            )
+            KmpAction.SEARCH_START -> if (pattern.isEmpty()) null else choiceQuestion(
+                "进入搜索阶段时 i 和 j 从哪里开始？",
+                "i = 0，j = 0", "i = 0，j = ${pattern.length}",
+                "搜索从文本开头开始，j 从模式开头开始。",
+                index,
+            )
+            KmpAction.COMPARE -> choiceQuestion(
+                "j = 0 时文本 ${text[frame.i]} 与模式首字符不同，下一步？",
+                "i 前进，j 保持 0", "i 后退一位",
+                "j 已经是 0，没有更短的前缀可回退，只能让文本继续前进。",
+                index,
+            )
+            KmpAction.MATCH -> choiceQuestion(
+                "文本 ${text[frame.i]} 与模式匹配后，j 变成多少？",
+                "${frame.j}", "${(frame.j - 1).coerceAtLeast(0)}",
+                "每匹配一个字符，j 加一，指向模式串的下一位。",
+                index,
+            )
+            KmpAction.FALLBACK -> choiceQuestion(
+                "文本第 ${frame.i} 位失配，j 回退到哪里？",
+                "j 回退到 ${frame.j}", "文本 i 回退到 ${frame.i - 1}",
+                "失配只回退模式下标 j；文本下标 i 不后退，这是 KMP 线性的原因。",
+                index,
+            )
+            KmpAction.EMIT -> choiceQuestion(
+                "模式串完整匹配，命中起点是？",
+                "${frame.i - pattern.length + 1}", "${frame.i - pattern.length}",
+                "命中起点是 i − m + 1；随后 j = pi[j-1] 继续寻找重叠匹配。",
+                index,
+            )
+            else -> null
+        }
+        PracticeStep(
+            title = "KMP · $phaseLabel i = ${frame.i}，j = ${frame.j}",
+            lines = listOf(
+                "文本：${text.ifEmpty { "空串" }}",
+                "模式：${pattern.ifEmpty { "空串" }}",
+                "pi = ${frame.pi.joinToString(", ") { it?.toString() ?: "?" }}",
+                "命中起点：${frame.matches.joinToString(", ").ifEmpty { "无" }}",
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                KmpAction.START -> "pi[0] = 0，准备从模式串第二位开始构建前缀函数。"
+                KmpAction.PI_COMPARE -> "比较模式串自身的前后缀。"
+                KmpAction.PI_FALLBACK -> "失配，沿 pi 回退 j。"
+                KmpAction.PI_SET -> "写入 pi[${frame.i}] = ${frame.j}。"
+                KmpAction.SEARCH_START -> "前缀函数完成，开始在文本中搜索。"
+                KmpAction.COMPARE -> "首字符就不同，i 前进。"
+                KmpAction.MATCH -> "字符匹配，j 加一。"
+                KmpAction.FALLBACK -> "失配，j 回退到 ${frame.j}，i 不变。"
+                KmpAction.EMIT -> "命中起点 ${frame.i - pattern.length + 1}，回退 j 继续找重叠匹配。"
+                KmpAction.FINISH -> "搜索结束，命中 ${frame.matches.joinToString(", ").ifEmpty { "无" }}。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.KMP_MATCH, seed, kmpCode, steps)
 }

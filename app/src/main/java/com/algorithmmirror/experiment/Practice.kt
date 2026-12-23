@@ -11,7 +11,7 @@ internal enum class Difficulty(val label: String) {
     TRANSFER("子问题转移判断错误"), RESTORE("差分还原方向错误"),
     MONOTONE("弹栈条件判断错误"), COIN("硬币组合判断错误"),
     GREEDY("贪心选择判断错误"), BACKTRACK("回溯撤销与分支选择错误"), LCS("二维转移与回溯方向错误"),
-    DEQUE("窗口最大值与队首过期判断错误"),
+    DEQUE("窗口最大值与队首过期判断错误"), KMP("失配回退与重叠匹配判断错误"),
     CHECK("理解检查答错"),
 }
 
@@ -408,6 +408,20 @@ internal fun practiceVariant(kind: CourseInteraction, seed: Int): MiniPractice? 
             MiniPractice("a = $a，b = $b，最长公共子序列的长度是多少？",
                 numbered(value, seed, value + 1, (value - 1).coerceAtLeast(0)), value.toString(),
                 "相等走对角 +1，不等取上 / 左较大值；回溯得到的序列长度必须等于 dp 右下角。")
+        }
+        CourseInteraction.KMP_MATCH -> {
+            val (text, pattern) = kmpCase(kmpScenario(seed))
+            val matches = kmpTrace(text, pattern).last().matches
+            val correct = matches.joinToString(",").ifEmpty { "无" }
+            val wrongs = listOf(
+                matches.dropLast(1).joinToString(",").ifEmpty { "0" },
+                matches.map { it + 1 }.joinToString(",").ifEmpty { "1" },
+                (text.indices step 2).joinToString(",").ifEmpty { "无" },
+            ).filter { it != correct }.distinct().toMutableList()
+            while (wrongs.size < 2) wrongs += "无法确定（缺少 ${wrongs.size + 1} 个候选）"
+            MiniPractice("文本 \"$text\"，模式 \"$pattern\"，命中起点是？",
+                rotate(listOf(correct) + wrongs.take(2), seed), correct,
+                "失配只回退 j，文本 i 不后退；命中后 j = pi[j-1]，所以重叠匹配也能找到。")
         }
         CourseInteraction.MONOTONIC_DEQUE -> {
             val (values, window) = dequeCase(dequeScenario(seed))
