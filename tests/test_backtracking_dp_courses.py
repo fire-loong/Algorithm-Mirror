@@ -29,7 +29,7 @@ def lcs_length(a, b):
 class BacktrackingDpCourseTest(unittest.TestCase):
     def test_lesson_assets_and_prerequisites(self):
         lessons = {item["id"]: item for item in load_lessons()}
-        self.assertEqual(len(lessons), 25)
+        self.assertEqual(len(lessons), 26)
         backtracking = lessons["backtracking-subsets"]
         self.assertEqual((backtracking["category"], backtracking["interactionType"]), ("TREE", "BACKTRACK_SUBSETS"))
         self.assertEqual(backtracking["prerequisiteIds"], ["tree-orders"])

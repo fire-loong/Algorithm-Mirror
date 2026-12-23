@@ -2,6 +2,15 @@
 
 本页保留项目里程碑和可追溯证据摘要，避免重复操作手册与测试细节。阶段功能以源码为准，复验步骤见[Android 验收指南](android-verification.md)、[课程操作说明](courses.md)、[工程验收](engineering-acceptance.md)和[C++ 验证说明](cpp-verification.md)。完整变更可从 Git 提交历史追溯。
 
+## 2026-12-23 · 阶段 J–L 结构化步骤视觉与单调队列微课
+
+- **阶段 J**：新增 `PracticeVisual`（数组、链表、栈、队列、堆、图、并查集、树、二维 dp 表、组合）与 `practiceVisual(kind, seed, index)`；`SkillPanel` 不再把 `PracticeStep.lines` 直接当正文，而是渲染对应结构。26 类交互每一步都有视觉，步骤数与视觉数由同一轨迹保证一致（`PracticeVisualTest` 对 4 个固定 seed 全量校验）。题目、答案、伪代码行、高亮与状态转移仍来自同一条 trace；错答定位与重试、上一步、重置、`practiceStep` 持久化沿用。
+- **阶段 J 可用性**：`PracticeVisuals.kt` 为每个结构补读屏描述；布局使用 `FlowRow` / 横向滚动适配大字号；`MirrorTheme` 新增 `LocalReduceMotion`，读取系统 `ANIMATOR_DURATION_SCALE`，为 0 时 `motionColor` 时长为 0，移除动画不做装饰性过渡。
+- **阶段 K**：新增 `MonotonicDequeCourse.kt`、`MonotonicDequeExercise.kt` 与课程资产 `sliding-window-maximum`。双端队列保存下标、队尾在 `a[back] <= a[right]` 时弹出、队头过期才弹出；覆盖主例、窗口等于数组、重复值、负数与空数组；检查题、错因 `DEQUE`、技能与两类固定 seed 变式接入。先修连接 `sliding-window-distinct` 与 `next-greater-monotonic-stack`，课程包 26 门、26 类交互。
+- **独立对照**：JVM `MonotonicDequeCourseTest` 用逐窗口暴力最大值对照全部场景与 0–4 长度小规模穷举，并校验队列值严格递减、队头在窗口内、EMIT 与结果前缀一致；Python `test_monotonic_deque_course.py` 再独立实现一次暴力对照与先修环检测。
+- **验证（本轮实际执行）**：Debug / Trial 各 192 项 JVM 测试通过；Python 83 项（11 跳过）；Lint 各 0 错误、1 条既有 Kotlin 版本提示；`assembleDebug` / `assembleTrial` 成功；`verify_mobile.py` 通过 26 门课程资产与包审计。Debug SHA-256 `1cc961751867de9eb3d1b6d2ba035ad94fc60e373a8407aed290f903a3efcf7a`（10,413,500 字节），Trial `0c4758beb60250ca2164cdb725d9f26cf537092e46e601747d4af2b96b35db48`（7,442,898 字节）。
+- **阶段 L 未执行**：`adb devices` 无连接设备，26 类步骤视觉、今日路径和单调队列课的真机操作、窄屏、大字号、横竖屏、移除动画与 TalkBack 均待验；未写入设备通过结论。
+
 ## 2026-12-23 · 阶段 G–I 全量步骤练习、路径语义与回溯 / LCS 新课
 
 - **阶段 G**：`stepPractice` 补齐剩余 14 类交互，现 25 类全部由确定性轨迹生成「预测下一步」练习，每类两种固定 seed 变式。第一批为链表后继、括号栈、FIFO 队列、冒泡 / 插入 / 归并 / 快速分区；第二批为 BFS / Dijkstra 目标、DFS、树遍历、Kruskal、lower_bound、滑动窗口、0-1 背包。问题、结构状态、伪代码行与错因读取同一轨迹；错答可重选，支持上一步、继续、重置与 `practiceStep` 持久化恢复；静态 `practiceVariant` 保留回退。

@@ -265,6 +265,8 @@ private fun LessonBody(
             CourseInteraction.BACKTRACK_SUBSETS -> CourseInteraction.TREE_TRAVERSALS to "回看 · 树的遍历"
             CourseInteraction.ZERO_ONE_KNAPSACK -> CourseInteraction.LCS_TABLE to "下一课 · 最长公共子序列"
             CourseInteraction.LCS_TABLE -> CourseInteraction.COIN_CHANGE to "回看 · 零钱兑换"
+            CourseInteraction.SLIDING_WINDOW -> CourseInteraction.MONOTONIC_DEQUE to "下一课 · 单调队列最大值"
+            CourseInteraction.MONOTONIC_DEQUE -> CourseInteraction.SLIDING_WINDOW to "回看 · 滑动窗口"
             else -> null
         }
         related?.let { (kind, label) -> TextButton(onClick = { onRelated(kind) }) { Text(label) } }

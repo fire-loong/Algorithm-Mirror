@@ -118,7 +118,12 @@ internal enum class CourseInteraction(
     LCS_TABLE(listOf(
         TrainingChoice("sample", "主例 · abcde / ace"), TrainingChoice("repeat", "变式 · 重复字符"),
         TrainingChoice("empty", "边界 · 空串"), TrainingChoice("nomatch", "边界 · 无公共字符"),
-    ), requiredIds = setOf("sample", "empty"));
+    ), requiredIds = setOf("sample", "empty")),
+    MONOTONIC_DEQUE(listOf(
+        TrainingChoice("sample", "主例 · 窗口 3"), TrainingChoice("boundary", "边界 · 窗口等于数组"),
+        TrainingChoice("duplicate", "变式 · 重复值"), TrainingChoice("negative", "变式 · 负数"),
+        TrainingChoice("empty", "边界 · 空数组"),
+    ), requiredIds = setOf("sample", "boundary", "negative"));
 
     val guidedChoice get() = this == LOWER_BOUND || this == TOPOLOGICAL
     val skill get() = when (this) {
@@ -135,6 +140,7 @@ internal enum class CourseInteraction(
         GREEDY_INTERVALS -> "贪心 · 最早结束"
         BACKTRACK_SUBSETS -> "回溯 · 选与不选"
         LCS_TABLE -> "二维 DP · 转移方向"
+        MONOTONIC_DEQUE -> "单调队列 · 窗口最大值"
         else -> null
     }
     val connectivity get() = this == UNION_FIND || this == KRUSKAL
@@ -158,6 +164,7 @@ internal enum class CourseInteraction(
         GREEDY_INTERVALS -> Difficulty.GREEDY
         BACKTRACK_SUBSETS -> Difficulty.BACKTRACK
         LCS_TABLE -> Difficulty.LCS
+        MONOTONIC_DEQUE -> Difficulty.DEQUE
     }
     val isTrace: Boolean get() = referenceOperation == null
     val requiredOperations: List<TrainingChoice> get() = if (requiredIds != null) operations.filter {
@@ -198,6 +205,8 @@ internal enum class CourseInteraction(
         GREEDY_INTERVALS -> greedyTrace("sample").chosen.size.toString()
         BACKTRACK_SUBSETS -> subsetTrace(subsetExample).count { it.action == SubsetAction.EMIT }.toString()
         LCS_TABLE -> lcsTrace("abcde", "ace").last().value.toString()
+        MONOTONIC_DEQUE -> dequeTrace(dequeCase("sample").first, dequeCase("sample").second).last()
+            .result.joinToString(",")
         else -> run(checkNotNull(referenceOperation)).answerValue
     }
 

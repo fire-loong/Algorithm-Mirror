@@ -30,7 +30,7 @@ private fun rotate(options: List<String>, seed: Int): List<String> {
     return options.drop(shift) + options.take(shift)
 }
 
-/** 由现有确定性轨迹生成步骤练习：25 类交互，每类两种固定 seed 变式。 */
+/** 由现有确定性轨迹生成步骤练习：26 类交互，每类两种固定 seed 变式。 */
 internal fun stepPractice(kind: CourseInteraction, seed: Int): StepPractice = when (kind) {
     CourseInteraction.BINARY_BOUNDARY -> binaryPractice(seed)
     CourseInteraction.MIN_HEAP -> heapPractice(seed)
@@ -57,6 +57,7 @@ internal fun stepPractice(kind: CourseInteraction, seed: Int): StepPractice = wh
     CourseInteraction.ZERO_ONE_KNAPSACK -> knapsackPractice(seed)
     CourseInteraction.BACKTRACK_SUBSETS -> backtrackPractice(seed)
     CourseInteraction.LCS_TABLE -> lcsPractice(seed)
+    CourseInteraction.MONOTONIC_DEQUE -> dequePractice(seed)
 }
 
 private fun choiceQuestion(
@@ -984,4 +985,70 @@ private fun lcsPractice(seed: Int): StepPractice {
         )
     }
     return StepPractice(CourseInteraction.LCS_TABLE, seed, lcsCode, steps)
+}
+
+private fun dequePractice(seed: Int): StepPractice {
+    val (values, windowSize) = dequeCase(dequeScenario(seed))
+    val frames = dequeTrace(values, windowSize)
+    fun queueText(deque: List<Int>) = deque.joinToString(", ") { "$it:${values[it]}" }.ifEmpty { "空" }
+    val steps = frames.mapIndexed { index, frame ->
+        val question = when (frame.action) {
+            DequeAction.POP_BACK -> {
+                val back = frame.deque.lastOrNull()
+                val current = values[frame.right]
+                choiceQuestion(
+                    "队尾 ${back?.let { "$it:${values[it]}" } ?: "空"} 与当前值 $current 比较，队尾要弹出吗？",
+                    "弹出队尾", "保留队尾",
+                    "队尾值不大于当前值，之后窗口里它不可能再当最大值，直接弹出。",
+                    index,
+                )
+            }
+            DequeAction.PUSH -> choiceQuestion(
+                "下标 ${frame.right} 应加入双端队列的哪一端？",
+                "队尾", "队头",
+                "队列按时间顺序从队头到队尾，新下标只能从队尾进入。",
+                index,
+            )
+            DequeAction.POP_FRONT -> {
+                val front = frame.deque.firstOrNull()
+                choiceQuestion(
+                    "队头 ${front?.let { "$it:${values[it]}" } ?: "空"} 是否已经离开窗口？",
+                    "是，弹出队头", "否，保留队头",
+                    "队头下标不大于 right − k，已经不在窗口 [${frame.window.firstOrNull()}, ${frame.right}] 内。",
+                    index,
+                )
+            }
+            DequeAction.EMIT -> {
+                val front = frame.deque.firstOrNull()
+                val correct = front?.let { values[it].toString() } ?: "—"
+                val other = frame.window.map { values[it] }.firstOrNull { it.toString() != correct }?.toString() ?: "0"
+                choiceQuestion(
+                    "窗口 [${frame.window.firstOrNull()}, ${frame.right}] 的最大值是多少？",
+                    correct, other,
+                    "队头始终保存当前窗口的最大值下标，直接读 a[${front ?: 0}]。",
+                    index,
+                )
+            }
+            else -> null
+        }
+        PracticeStep(
+            title = "单调队列 · right = ${frame.right}",
+            lines = listOf(
+                "a = ${values.joinToString(", ").ifEmpty { "空数组" }} · 窗口长度 $windowSize",
+                "双端队列（头 → 尾）：${queueText(frame.deque)}",
+                "当前窗口：${frame.window.joinToString(", ").ifEmpty { "无" }} · 已输出：${frame.result.joinToString(", ").ifEmpty { "无" }}",
+            ),
+            codeLine = frame.action.line,
+            text = when (frame.action) {
+                DequeAction.START -> "队列为空，从第一个元素开始扫描。"
+                DequeAction.POP_BACK -> "队尾值不大于当前值，弹出，保持队列值严格递减。"
+                DequeAction.PUSH -> "当前下标加入队尾。"
+                DequeAction.POP_FRONT -> "队头下标已过期，弹出。"
+                DequeAction.EMIT -> "队头就是窗口最大值 ${frame.maximum}，写入结果。"
+                DequeAction.FINISH -> "扫描结束，输出 ${frame.result.joinToString(", ").ifEmpty { "空" }}。"
+            },
+            question = question,
+        )
+    }
+    return StepPractice(CourseInteraction.MONOTONIC_DEQUE, seed, dequeCode, steps)
 }

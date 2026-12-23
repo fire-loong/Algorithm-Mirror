@@ -11,6 +11,7 @@ internal enum class Difficulty(val label: String) {
     TRANSFER("子问题转移判断错误"), RESTORE("差分还原方向错误"),
     MONOTONE("弹栈条件判断错误"), COIN("硬币组合判断错误"),
     GREEDY("贪心选择判断错误"), BACKTRACK("回溯撤销与分支选择错误"), LCS("二维转移与回溯方向错误"),
+    DEQUE("窗口最大值与队首过期判断错误"),
     CHECK("理解检查答错"),
 }
 
@@ -407,6 +408,21 @@ internal fun practiceVariant(kind: CourseInteraction, seed: Int): MiniPractice? 
             MiniPractice("a = $a，b = $b，最长公共子序列的长度是多少？",
                 numbered(value, seed, value + 1, (value - 1).coerceAtLeast(0)), value.toString(),
                 "相等走对角 +1，不等取上 / 左较大值；回溯得到的序列长度必须等于 dp 右下角。")
+        }
+        CourseInteraction.MONOTONIC_DEQUE -> {
+            val (values, window) = dequeCase(dequeScenario(seed))
+            val result = dequeTrace(values, window).last().result
+            val correct = result.joinToString(",")
+            val wrongs = listOf(
+                values.sortedDescending().take(result.size).joinToString(","),
+                values.take(result.size).joinToString(","),
+                result.reversed().joinToString(","),
+                values.sorted().take(result.size).joinToString(","),
+            ).filter { it != correct }.distinct().toMutableList()
+            while (wrongs.size < 2) wrongs += "无法确定（缺少 ${wrongs.size + 1} 个窗口）"
+            MiniPractice("数组 $values、窗口长度 $window，每个窗口的最大值序列是什么？",
+                rotate(listOf(correct) + wrongs.take(2), seed), correct,
+                "队尾遇到不大于当前值的下标就弹出，队头过期再弹出，队头始终是当前窗口最大值。")
         }
         CourseInteraction.GREEDY_INTERVALS -> if (family == 0) {
             val x = 1 + Math.floorMod(seed, 4)

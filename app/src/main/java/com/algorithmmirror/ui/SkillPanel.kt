@@ -37,39 +37,7 @@ internal fun SkillPanel(lesson: CourseLesson, attempt: CourseAttempt, state: Ski
             }
         }
         val stepPractice = stepPractice(lesson.interaction, attempt.practiceSeed)
-        if (stepPractice != null) {
-            StepPracticePanel(stepPractice, attempt, lesson.interaction.practiceIssue, save)
-        } else {
-            val variant = practiceVariant(lesson.interaction, attempt.practiceSeed)
-            if (variant != null) {
-                var answer by remember(variant) { mutableStateOf<String?>(null) }
-                val issue = lesson.interaction.practiceIssue
-                Text("换题练习 · ${variant.prompt}", style = StudyStyle.heading)
-                if (attempt.practiceSolved > 0) Text("已答对 ${attempt.practiceSolved} 道换题练习。", style = StudyStyle.caption)
-                FlowRow {
-                    variant.options.forEach { option ->
-                        TextButton(onClick = {
-                            answer = option
-                            if (option != variant.answer) save(attempt.copy(evidence = evidence.miss(issue)))
-                        }, modifier = Modifier.semantics { selected = answer == option }) {
-                            Text(option)
-                        }
-                    }
-                }
-                if (answer != null) {
-                    val ok = answer == variant.answer
-                    Text((if (ok) "正确。" else "再试一次。") + variant.basis,
-                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (ok) Mint else Amber)
-                    if (ok) TextButton(onClick = {
-                        save(attempt.copy(
-                            practiceSeed = attempt.practiceSeed + 1,
-                            practiceSolved = attempt.practiceSolved + 1,
-                            evidence = evidence.solved(issue),
-                        ))
-                    }) { Text("再来一题") } else TextButton(onClick = { answer = null }) { Text("再试一次") }
-                }
-            }
-        }
+        StepPracticePanel(stepPractice, attempt, lesson.interaction.practiceIssue, save)
     }
 }
 
@@ -88,7 +56,12 @@ private fun StepPracticePanel(
     Text("步骤练习 · ${index + 1} / ${practice.steps.size}", style = StudyStyle.heading)
     if (attempt.practiceSolved > 0) Text("已答对 ${attempt.practiceSolved} 组步骤练习。", style = StudyStyle.caption)
     Text(step.title, style = StudyStyle.heading)
-    step.lines.forEach { line -> Text(line, style = StudyStyle.caption) }
+    val visual = practiceVisual(practice, index)
+    if (visual != null) {
+        PracticeVisualView(visual)
+    } else {
+        step.lines.forEach { line -> Text(line, style = StudyStyle.caption) }
+    }
     Text("伪代码 · 第 ${step.codeLine} 行", style = StudyStyle.caption, color = SecondaryText)
     Text(practice.code.getOrElse(step.codeLine - 1) { practice.code.last() }, style = StudyStyle.caption, color = Mint)
     Text(step.text)

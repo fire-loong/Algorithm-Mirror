@@ -74,7 +74,7 @@ class StepPracticeTest {
 
     @Test fun staticPracticeRemainsAvailableAsFallback() {
         CourseInteraction.entries.forEach { kind ->
-            assertTrue("$kind 需要步骤练习", stepPractice(kind, 0) != null)
+            assertTrue("$kind 需要步骤练习", stepPractice(kind, 0).steps.isNotEmpty())
             assertTrue("$kind 保留静态题回退", practiceVariant(kind, 0) != null)
         }
     }

@@ -88,7 +88,7 @@ internal fun HomeScreen(
                     Text("开启后按到期复习、未解决错因和先修关系安排 2–3 个短任务。", color = SecondaryText)
                 }
             }
-            EntryCard("课程目录", "25 门微课与完整实验", onCatalog)
+            EntryCard("课程目录", "26 门微课与完整实验", onCatalog)
             EntryCard("本机题面", "拍照、图片或 PDF，经确认后云端识别与校对", onProblem)
             Text("实验与训练", style = MaterialTheme.typography.titleMedium)
             WorkPanel {

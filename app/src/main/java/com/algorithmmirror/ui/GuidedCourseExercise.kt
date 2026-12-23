@@ -90,6 +90,7 @@ internal fun GuidedCourseExercise(lesson: CourseLesson, attempt: CourseAttempt, 
             CourseInteraction.GREEDY_INTERVALS -> GreedyExercise(scenario, attempt.traceStep, move)
             CourseInteraction.BACKTRACK_SUBSETS -> SubsetExercise(scenario, attempt.traceStep, move)
             CourseInteraction.LCS_TABLE -> LcsExercise(scenario, attempt.traceStep, move)
+            CourseInteraction.MONOTONIC_DEQUE -> MonotonicDequeExercise(scenario, attempt.traceStep, move)
             else -> error("本课使用运行对照")
         }
     }
