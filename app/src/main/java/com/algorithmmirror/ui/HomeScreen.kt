@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +20,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.algorithmmirror.BuildConfig
@@ -28,6 +31,7 @@ internal fun HomeScreen(
     resumeLesson: String,
     todayLesson: String?,
     reviewSummary: String,
+    reviewCount: Int?,
     recommendation: com.algorithmmirror.experiment.Recommendation?,
     onDisableSuggestions: () -> Unit,
     binaryResumeLabel: String,
@@ -64,7 +68,12 @@ internal fun HomeScreen(
                     Text("继续学习")
                 }
             }
-            EntryCard("今日复习", reviewSummary, onReview)
+            EntryCard(
+                title = "今日复习",
+                description = reviewSummary,
+                onClick = onReview,
+                badge = reviewCount?.takeIf { it > 0 }?.let { "$it 项" },
+            )
             val todayDescription = todayLesson ?: "从课程目录选择微课"
             if (showColumns) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -102,10 +111,17 @@ internal fun HomeScreen(
 }
 
 @Composable
-private fun EntryCard(title: String, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun EntryCard(
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    badge: String? = null,
+) {
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .semantics { contentDescription = "$title，$description" },
         shape = StudyStyle.panel,
         color = Panel,
     ) {
@@ -117,6 +133,17 @@ private fun EntryCard(title: String, description: String, onClick: () -> Unit, m
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = StudyStyle.heading, fontWeight = FontWeight.SemiBold)
                 Text(description, style = MaterialTheme.typography.bodyMedium, color = SecondaryText)
+            }
+            if (badge != null) {
+                Surface(color = MintPanel, shape = RoundedCornerShape(percent = 50)) {
+                    Text(
+                        badge,
+                        Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = StudyStyle.heading,
+                        fontWeight = FontWeight.Bold,
+                        color = Amber,
+                    )
+                }
             }
         }
     }

@@ -377,7 +377,8 @@ private fun MirrorApp(
                 val resume = courseProgress.continueWith(lessons)
                 val suggestion = recommend(lessons, courseProgress, review, day)
                 val practice = suggestion?.lesson
-                val reviewSummary = if (review.suggestionsEnabled) "到期复习 · ${review.due(lessons, day).size} 项"
+                val dueCount = if (review.suggestionsEnabled) review.due(lessons, day).size else null
+                val reviewSummary = if (dueCount != null) "到期复习 · $dueCount 项"
                     else "打开本机复习队列"
                 HomeScreen(
                     resumeLesson = resume.title,
@@ -385,6 +386,7 @@ private fun MirrorApp(
                     recommendation = suggestion,
                     onDisableSuggestions = { updateReview(review.copy(suggestionsEnabled = false)) },
                     reviewSummary = reviewSummary,
+                    reviewCount = dueCount,
                     binaryResumeLabel = "${binary.example.label} · 第 ${binary.replay.step + 1} 步",
                     onResume = { openLesson(resume) },
                     onToday = {
