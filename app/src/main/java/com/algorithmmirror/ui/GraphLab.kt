@@ -1,5 +1,8 @@
 package com.algorithmmirror.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -156,10 +159,36 @@ private fun GraphDrawing(
     val text = rememberTextMeasurer()
     val zoomScale = zoom / 100f
     val pathEdges = frame.path.zipWithNext()
+    val edgeColors = graph.edges.mapIndexed { index, edge ->
+        val onPath = pathEdges.any { (a, b) -> (a == edge.from && b == edge.to) || (a == edge.to && b == edge.from) }
+        animateColorAsState(
+            when {
+                onPath -> Mint
+                frame.edge == edge || index == selected -> Amber
+                else -> SecondaryText
+            },
+            tween(StudyStyle.quickMs), label = "graph-edge",
+        ).value
+    }
+    val vertexCount = frame.distances.size
+    val nodeColors = List(vertexCount) { node ->
+        animateColorAsState(
+            when {
+                node == frame.current -> Amber
+                node in frame.path || node in frame.settled -> Mint
+                else -> SecondaryText
+            },
+            tween(StudyStyle.quickMs), label = "graph-node",
+        ).value
+    }
+    val nodeFocus = List(vertexCount) { node ->
+        animateFloatAsState(if (node == frame.current) 1f else 0f, tween(StudyStyle.quickMs), label = "graph-focus").value
+    }
     Canvas(
         Modifier.fillMaxWidth().height(196.dp).clip(RoundedCornerShape(10.dp)).background(Ink)
             .semantics {
-                contentDescription = graph.edges.joinToString("，") { "${edgeLabel(it)} 权重 ${it.weight}" }
+                contentDescription = graph.edges.joinToString("，") { "${edgeLabel(it)} 权重 ${it.weight}" } +
+                    "；当前距离 " + frame.distances.mapIndexed { index, value -> "${vertexName(index)} ${value ?: "无限"}" }.joinToString("，")
             }
             .pointerInput(graph.edges, zoom) {
                 detectTapGestures { point ->
@@ -179,28 +208,22 @@ private fun GraphDrawing(
         scale(zoomScale, zoomScale) {
             graph.edges.forEachIndexed { index, edge ->
                 val onPath = pathEdges.any { (a, b) -> (a == edge.from && b == edge.to) || (a == edge.to && b == edge.from) }
-                val color = when {
-                    onPath -> Mint
-                    frame.edge == edge || index == selected -> Amber
-                    else -> SecondaryText
-                }
-                drawLine(color, positions[edge.from], positions[edge.to], strokeWidth = if (onPath) 3.dp.toPx() else 2.dp.toPx())
+                drawLine(edgeColors[index], positions[edge.from], positions[edge.to], strokeWidth = if (onPath) 3.dp.toPx() else 2.dp.toPx())
                 val center = labelPosition(positions, edge)
                 drawRoundRect(
                     Panel, center - Offset(13.dp.toPx(), 10.dp.toPx()), Size(26.dp.toPx(), 20.dp.toPx()),
                     CornerRadius(6.dp.toPx()),
                 )
-                centeredLabel(text, edge.weight.toString(), center, color)
+                centeredLabel(text, edge.weight.toString(), center, edgeColors[index])
             }
             positions.forEachIndexed { node, point ->
-                val color = when {
-                    node == frame.current -> Amber
-                    node in frame.path || node in frame.settled -> Mint
-                    else -> SecondaryText
-                }
-                drawCircle(color, 19.dp.toPx(), point)
+                val focus = nodeFocus[node]
+                if (focus > 0f) drawCircle(Amber.copy(alpha = .28f * focus), (19.dp + 5.dp * focus).toPx(), point)
+                drawCircle(nodeColors[node], 19.dp.toPx(), point)
                 drawCircle(Panel, 16.dp.toPx(), point)
-                centeredLabel(text, vertexName(node), point, color)
+                centeredLabel(text, vertexName(node), point, nodeColors[node])
+                val distance = frame.distances.getOrNull(node)
+                smallLabel(text, "d=${distance ?: "∞"}", point + Offset(0f, 27.dp.toPx()), if (distance != null) Mint else SecondaryText)
             }
         }
     }
@@ -210,6 +233,11 @@ private fun DrawScope.centeredLabel(measurer: TextMeasurer, label: String, point
     val measured = measurer.measure(AnnotatedString(label), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold))
     val start = point - Offset(measured.size.width / 2f, measured.size.height / 2f)
     drawText(measured, color = color, topLeft = start)
+}
+
+private fun DrawScope.smallLabel(measurer: TextMeasurer, label: String, point: Offset, color: Color) {
+    val measured = measurer.measure(AnnotatedString(label), style = TextStyle(fontSize = 11.sp))
+    drawText(measured, color = color, topLeft = point - Offset(measured.size.width / 2f, measured.size.height / 2f))
 }
 
 private fun graphPositions(size: Size): List<Offset> = listOf(
