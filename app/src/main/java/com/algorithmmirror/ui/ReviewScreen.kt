@@ -41,6 +41,16 @@ internal fun reviewDate(day: Int): String = SimpleDateFormat("yyyy-MM-dd", Local
     timeZone = TimeZone.getTimeZone("UTC")
 }.format(Date(TimeUnit.DAYS.toMillis(day.toLong())))
 
+internal fun relativeDay(day: Int, today: Int): String {
+    val delta = day - today
+    return when {
+        delta <= 0 -> "今天"
+        delta == 1 -> "明天"
+        delta < 7 -> "$delta 天后"
+        else -> "${delta / 7} 周后"
+    }
+}
+
 @Composable
 internal fun ReviewScreen(
     lessons: List<CourseLesson>,
@@ -91,7 +101,7 @@ internal fun ReviewScreen(
                 upcoming.forEach { (lesson, record) ->
                     Text(lesson.title, Modifier.padding(top = 8.dp))
                     val label = record.rating?.let { " · ${it.label}" }.orEmpty()
-                    Text("${reviewDate(record.dueDay)}$label", color = SecondaryText)
+                    Text("${reviewDate(record.dueDay)} · ${relativeDay(record.dueDay, today)}$label", color = SecondaryText)
                 }
             }
         }
