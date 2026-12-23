@@ -114,16 +114,20 @@ private fun ArrayCell(
     choice: Prediction?,
     onPrediction: (Prediction) -> Unit,
 ) {
-    val fill = when {
-        middle -> Amber
-        active -> MintPanel
-        else -> Ink
-    }
-    val foreground = when {
-        middle -> Ink
-        active -> Mint
-        else -> SecondaryText
-    }
+    val fill = motionColor(
+        when {
+            middle -> Amber
+            active -> MintPanel
+            else -> Ink
+        },
+    )
+    val foreground = motionColor(
+        when {
+            middle -> Ink
+            active -> Mint
+            else -> SecondaryText
+        },
+    )
     val border = BorderStroke(1.dp, if (middle) Amber else Divider)
     val shape = RoundedCornerShape(8.dp)
     val modifier = Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)

@@ -1,5 +1,7 @@
 package com.algorithmmirror.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,11 +20,16 @@ internal object StudyStyle {
     val gap = 8.dp
     val panel = RoundedCornerShape(16.dp)
     val touch = 48.dp
+    const val quickMs = 180
     val heading @Composable get() = MaterialTheme.typography.titleMedium
     val caption @Composable get() = MaterialTheme.typography.bodyMedium
     val active @Composable get() = MaterialTheme.colorScheme.primary
     val warning @Composable get() = MaterialTheme.colorScheme.secondary
 }
+
+@Composable
+internal fun motionColor(target: Color): Color =
+    animateColorAsState(target, tween(StudyStyle.quickMs), label = "cell").value
 
 internal val Ink = Color(0xFF0B111A)
 internal val Panel = Color(0xFF131D2A)

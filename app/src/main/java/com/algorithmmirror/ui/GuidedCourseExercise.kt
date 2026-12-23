@@ -218,8 +218,8 @@ internal fun Cells(
                         Text(value, color = if (index in active) Mint else PrimaryText)
                     }
                 } else {
-                    Surface(shape = RoundedCornerShape(8.dp), color = if (index >= sortedFrom || index < prefixSize) MintPanel else Ink) {
-                        Text(value, Modifier.padding(horizontal = 13.dp, vertical = 9.dp), color = if (index in active) Amber else PrimaryText)
+                    Surface(shape = RoundedCornerShape(8.dp), color = motionColor(if (index >= sortedFrom || index < prefixSize) MintPanel else Ink)) {
+                        Text(value, Modifier.padding(horizontal = 13.dp, vertical = 9.dp), color = motionColor(if (index in active) Amber else PrimaryText))
                     }
                 }
             }

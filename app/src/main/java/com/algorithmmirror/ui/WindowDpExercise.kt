@@ -1,12 +1,20 @@
 package com.algorithmmirror.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +25,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.algorithmmirror.experiment.KnapsackAction
@@ -76,13 +87,42 @@ private fun WindowCells(input: String, left: Int, right: Int) {
     }
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         input.forEachIndexed { index, char ->
-            val inside = index in left..right
-            Surface(shape = RoundedCornerShape(8.dp), color = if (inside) MintPanel else Ink) {
-                Text(
-                    "$index\n$char", Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                    color = if (index == right) StudyStyle.active else PrimaryText,
-                )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(index.toString(), color = SecondaryText, style = MaterialTheme.typography.labelSmall)
+                WindowCell(char, index, index == right, index in left..right)
             }
+        }
+    }
+}
+
+@Composable
+private fun WindowCell(char: Char, index: Int, current: Boolean, inside: Boolean) {
+    val fill = motionColor(
+        when {
+            current -> Amber
+            inside -> MintPanel
+            else -> Ink
+        },
+    )
+    val foreground = motionColor(
+        when {
+            current -> Ink
+            inside -> Mint
+            else -> SecondaryText
+        },
+    )
+    val state = when {
+        current -> "窗口右端"
+        inside -> "窗口内"
+        else -> "窗口外"
+    }
+    Surface(
+        Modifier.widthIn(min = 40.dp).heightIn(min = 40.dp)
+            .semantics { contentDescription = "下标 $index，字符 $char，$state" },
+        shape = RoundedCornerShape(8.dp), color = fill,
+    ) {
+        Box(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+            Text(char.toString(), color = foreground, fontFamily = FontFamily.Monospace)
         }
     }
 }
@@ -154,15 +194,27 @@ private fun KnapsackRow(label: String, values: List<String>, active: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, Modifier.width(64.dp), color = SecondaryText, maxLines = 1)
         values.forEachIndexed { index, value ->
-            Surface(
-                Modifier.width(36.dp), shape = RoundedCornerShape(8.dp),
-                color = if (index == active) MintPanel else Ink,
-            ) {
-                Text(
-                    value, Modifier.padding(vertical = 8.dp), maxLines = 1,
-                    textAlign = TextAlign.Center, color = if (index == active) StudyStyle.active else PrimaryText,
-                )
-            }
+            KnapsackCell(value, index == active)
+        }
+    }
+}
+
+@Composable
+private fun KnapsackCell(value: String, active: Boolean) {
+    Surface(
+        Modifier.width(36.dp), shape = RoundedCornerShape(8.dp),
+        color = motionColor(if (active) MintPanel else Ink),
+    ) {
+        AnimatedContent(
+            value,
+            transitionSpec = { fadeIn(tween(StudyStyle.quickMs)) togetherWith fadeOut(tween(StudyStyle.quickMs)) },
+            label = "dp-cell",
+        ) { text ->
+            Text(
+                text, Modifier.padding(vertical = 8.dp), maxLines = 1,
+                textAlign = TextAlign.Center, fontFamily = FontFamily.Monospace,
+                color = if (active) Mint else PrimaryText,
+            )
         }
     }
 }
