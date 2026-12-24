@@ -124,6 +124,8 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(result["model"], "xoppaddleocrv16")
         request = post.call_args.args[2]
         self.assertEqual(request["model"], "xoppaddleocrv16")
+        self.assertEqual(request["temperature"], 0)
+        self.assertEqual(request["messages"][0]["content"][1]["text"], model_gateway._OCR_PROMPT)
         url = request["messages"][0]["content"][0]["image_url"]["url"]
         self.assertTrue(url.startswith("data:image/jpeg;base64,"))
         self.assertNotIn("maas-fixture", json.dumps(request))
@@ -159,6 +161,22 @@ class GatewayTest(unittest.TestCase):
             model_gateway.ocr({"image": base64.b64encode(b"x").decode()})
         self.assertEqual(long.exception.code, "provider_result_too_long")
 
+    def test_degenerate_ocr_detects_sentence_loop_but_keeps_normal_code(self):
+        self.assertTrue(model_gateway._degenerate_ocr("请勿修改内容，否则会直接删除。" * 20))
+        self.assertTrue(model_gateway._degenerate_ocr("\n".join(["同一句重复的题面文字"] * 6)))
+        normal = "拓扑排序\n给定 1 ≤ n ≤ 10^5，按入度输出拓扑序。\n" \
+                 "if (left <= right) {\n    indegree[v] -= 1;\n}\nO(n log n)"
+        self.assertFalse(model_gateway._degenerate_ocr(normal))
+        repeated_code = "if (left <= right) {\n    indegree[v] -= 1;\n}\n" * 2
+        self.assertFalse(model_gateway._degenerate_ocr(repeated_code))
+
+    @patch.object(model_gateway, "_post")
+    def test_ocr_rejects_degenerate_repetition(self, post):
+        post.return_value = _chat("这是模型复读出来的同一句话。" * 20)
+        with self.assertRaises(GatewayError) as failure:
+            model_gateway.ocr({"image": base64.b64encode(b"x").decode()})
+        self.assertEqual((failure.exception.status, failure.exception.code), (502, "provider_invalid_response"))
+
     @patch.object(model_gateway, "_post")
     def test_explain_uses_lesson_allowlist_and_validates_shape(self, post):
         post.return_value = _chat('{"explanation":"闭区间只剩一个位置时仍要比较。","hint":"检查 left 与 right 是否相等。"}')
@@ -187,6 +205,62 @@ class GatewayTest(unittest.TestCase):
                 "chosen": "a", "answer": "b", "cause": "c",
             })
         self.assertEqual((unknown.exception.status, unknown.exception.code), (400, "invalid_lesson_step"))
+
+    @staticmethod
+    def _explain_input():
+        return {"lesson_id": "binary-boundary", "step": 1, "state": "s",
+                "chosen": "a", "answer": "b", "cause": "c"}
+
+    @patch.object(model_gateway, "_post")
+    def test_explain_falls_back_to_next_model_on_invalid_reply(self, post):
+        config = _config(chat_models=("xopdeepseekv4flash0731", "spark-x2.6-4b"))
+        with patch.object(model_gateway, "load_config", return_value=config):
+            post.side_effect = [
+                _chat('{"explanation":"只有解释字段"}'),
+                _chat('{"explanation":"闭区间要比较到左右相等。","hint":"检查 left 与 right。"}'),
+            ]
+            result = model_gateway.explain(self._explain_input())
+        self.assertEqual(result["model"], "spark-x2.6-4b")
+        self.assertEqual(result["hint"], "检查 left 与 right。")
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(post.call_args_list[0].args[2]["model"], "xopdeepseekv4flash0731")
+        self.assertEqual(post.call_args_list[1].args[2]["model"], "spark-x2.6-4b")
+
+    @patch.object(model_gateway, "_post")
+    def test_explain_falls_back_when_primary_model_rejected(self, post):
+        config = _config(chat_models=("unordered-model", "spark-x2.6-1.7b"))
+        with patch.object(model_gateway, "load_config", return_value=config):
+            post.side_effect = [
+                GatewayError(502, "provider_rejected"),
+                _chat('{"explanation":"换用已订购模型生成解释。","hint":"再核对一次边界。"}'),
+            ]
+            result = model_gateway.explain(self._explain_input())
+        self.assertEqual(result["model"], "spark-x2.6-1.7b")
+        self.assertEqual(post.call_count, 2)
+
+    @patch.object(model_gateway, "_post")
+    def test_explain_does_not_retry_timeout_or_upstream_rate_limit(self, post):
+        config = _config(chat_models=("m-a", "m-b"))
+        with patch.object(model_gateway, "load_config", return_value=config):
+            post.side_effect = GatewayError(504, "provider_timeout")
+            with self.assertRaises(GatewayError) as timeout:
+                model_gateway.explain(self._explain_input())
+            self.assertEqual(timeout.exception.code, "provider_timeout")
+            self.assertEqual(post.call_count, 1)
+
+            post.reset_mock()
+            post.side_effect = GatewayError(429, "provider_rejected")
+            with self.assertRaises(GatewayError) as limited:
+                model_gateway.explain(self._explain_input())
+            self.assertEqual(limited.exception.status, 429)
+            self.assertEqual(post.call_count, 1)
+
+    def test_json_object_extracts_object_wrapped_in_prose_or_fence(self):
+        value = model_gateway._json_object('好的，结果如下：{"explanation":"a","hint":"b"} 请查收')
+        self.assertEqual(value, {"explanation": "a", "hint": "b"})
+        self.assertEqual(model_gateway._json_object('```json\n{"a": 1}\n```'), {"a": 1})
+        with self.assertRaises(GatewayError):
+            model_gateway._json_object("{broken")
 
     @patch.object(model_gateway, "_post")
     def test_embedding_and_rerank_return_validated_shapes(self, post):

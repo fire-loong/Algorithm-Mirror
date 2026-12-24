@@ -22,8 +22,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 MAAS_DEFAULT_URL = "https://maas-api.cn-huabei-1.xf-yun.com/v2"
 IMAGE_DEFAULT_URL = "wss://spark-api.cn-huabei-1.xf-yun.com/v2.1/image"
-CHAT_MODELS = ("spark-x2.6", "spark-x2.6-4b", "spark-x2.6-1.7b")
-OCR_MODELS = ("xophunyuanocr", "xoppaddleocrv16", "xopdeepseekocr")
+# 2026-12-24 账号订单切换后，默认可用目录以 maas_models.json 为准：
+# 讲解/诊断主模型为 xopdeepseekv4flash0731，两个 spark 轻量模型作为白名单备选。
+CHAT_MODELS = ("xopdeepseekv4flash0731", "spark-x2.6-4b", "spark-x2.6-1.7b")
+OCR_MODELS = ("xopdeepseekocr",)
+# 质量排序保留历史中文题面评测结论；实际选择会与当前配置的 OCR 白名单取交集，
+# 新账号仅订购 xopdeepseekocr 时即使用它。
 OCR_PREFERENCE = ("xophunyuanocr", "xoppaddleocrv16", "xopdeepseekocr")
 EMBEDDING_MODELS = ("xop3qwen8bembedding",)
 RERANK_MODELS = ("xop3qwen8breranker",)
@@ -36,10 +40,10 @@ RERANK_DOCUMENTS = 20
 RERANK_DOCUMENT_CHARS = 500
 _PROVIDER_RESPONSE_BYTES = 512_000
 _PROVIDER_TIMEOUT = 30
-_OCR_PROMPT = (
-    "转写这张算法学习题面图片中的全部文字，保留换行、缩进、比较符、上下标和代码标点。"
-    "只输出识别到的原文，不解释、不补全、不使用 Markdown 代码块。"
-)
+# 2026-12-24 实测（两张合成算法题面图、各 2 次）：xopdeepseekocr 对冗长的转写指令会
+# 诱发幻觉扩写，在 temperature=0 下甚至整句复读到 max_tokens；改用最短的“只输出原文”
+# 指令后 4/4 完整命中（中文、10^5、<=、代码缩进、O(n log n)），延迟约 0.6-1.0s。
+_OCR_PROMPT = "识别图片中的文字，只输出原文。"
 _EXPLAIN_PROMPT = (
     "你是算法学习助教。只依据给定的课程、步骤状态与确定性判定，写一段解释和一条下一步提示。"
     "不改变正确答案，不新增题目事实，不输出 Markdown、代码块或英文长句。"
@@ -281,6 +285,22 @@ def _default_ocr(config: ModelConfig) -> str:
     return next((model for model in OCR_PREFERENCE if model in config.ocr_models), config.ocr_models[0])
 
 
+def _degenerate_ocr(text: str) -> bool:
+    """检测 OCR 模型偶发的整句复读（同一句循环到输出上限）。
+
+    按句读/换行切分并统计长度不短的相同片段；代码里的短括号、分号行不足 8 字，不会误判。
+    """
+    counts: dict[str, int] = {}
+    for chunk in re.split(r"[\r\n。！？!?；;]+", text):
+        segment = re.sub(r"\s+", "", chunk)
+        if len(segment) < 8:
+            continue
+        counts[segment] = counts.get(segment, 0) + 1
+        if counts[segment] >= 5:
+            return True
+    return False
+
+
 def ocr(payload: dict) -> dict:
     _fields(payload, {"image": str}, allow_model=True)
     encoded = payload["image"].strip()
@@ -300,7 +320,10 @@ def ocr(payload: dict) -> dict:
         raise GatewayError(429, "busy")
     try:
         data = _post(config, "/chat/completions", {
-            "model": model, "stream": False, "max_tokens": 1024,
+            # xopdeepseekocr 实测接受 4096（8192 会返回 code=10012 / HTTP 500）；
+            # 给长题面/代码留足预算，命中 length 时下方仍会按截断显式报错。
+            # temperature=0 配合最短转写指令最稳定（见 _OCR_PROMPT 实测记录）。
+            "model": model, "stream": False, "temperature": 0, "max_tokens": 4096,
             "messages": [{"role": "user", "content": [
                 {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + encoded}},
                 {"type": "text", "text": _OCR_PROMPT},
@@ -313,6 +336,8 @@ def ocr(payload: dict) -> dict:
             and choices[0].get("finish_reason") == "length"):
         raise GatewayError(502, "provider_truncated")
     text = _content(data)
+    if _degenerate_ocr(text):
+        raise GatewayError(502, "provider_invalid_response")
     if len(text) > OCR_TEXT_CHARS:
         raise GatewayError(502, "provider_result_too_long")
     return {"status": "ok", "text": text, "model": model}
@@ -320,13 +345,55 @@ def ocr(payload: dict) -> dict:
 
 def _json_object(text: str) -> dict:
     fenced = _FENCE.fullmatch(text)
+    candidate = fenced[1] if fenced else text
     try:
-        value = json.loads(fenced[1] if fenced else text)
+        value = json.loads(candidate)
     except (ValueError, RecursionError):
-        raise GatewayError(502, "provider_invalid_response") from None
+        # 兼容模型在 JSON 外夹带一句开场白/结束语：截取最外层花括号再解析一次。
+        start, end = candidate.find("{"), candidate.rfind("}")
+        if start == -1 or end <= start:
+            raise GatewayError(502, "provider_invalid_response") from None
+        try:
+            value = json.loads(candidate[start:end + 1])
+        except (ValueError, RecursionError):
+            raise GatewayError(502, "provider_invalid_response") from None
     if not isinstance(value, dict):
         raise GatewayError(502, "provider_invalid_response")
     return value
+
+
+# 仅对“返回内容不可用/模型方拒绝（如该模型未订购 403）”换备选模型重试；
+# 限流(429)、超时(504)、连接(503)多为端点级问题，换模型同样要等待，
+# 还会耗尽 Android 端 12s 读预算，因此直接抛出。
+_EXPLAIN_FALLBACK_CODES = frozenset({
+    "provider_invalid_response", "provider_empty_response", "provider_rejected",
+})
+
+
+def _explain_once(config: ModelConfig, model: str, lesson_id: str, step: int,
+                  state: str, chosen: str, answer: str, cause: str) -> dict[str, str]:
+    data = _post(config, "/chat/completions", {
+        "model": model, "stream": False, "temperature": 0.3,
+        "max_completion_tokens": 600, "thinking": {"type": "disabled"},
+        "messages": [
+            {"role": "system", "content": _EXPLAIN_PROMPT},
+            {"role": "user", "content": json.dumps({
+                "lesson_id": lesson_id, "step": step, "state": state,
+                "chosen": chosen, "answer": answer, "cause": cause,
+            }, ensure_ascii=False)},
+        ],
+    })
+    value = _json_object(_content(data))
+    # 客户端契约要求恰好两个字段，多余字段同样视为无效，交给备选模型重试。
+    if set(value) != {"explanation", "hint"}:
+        raise GatewayError(502, "provider_invalid_response")
+    texts = {}
+    for name in ("explanation", "hint"):
+        text = value[name]
+        if not isinstance(text, str) or not text.strip() or len(text.strip()) > EXPLAIN_TEXT_CHARS or "```" in text:
+            raise GatewayError(502, "provider_invalid_response")
+        texts[name] = text.strip()
+    return texts
 
 
 def explain(payload: dict) -> dict:
@@ -343,30 +410,22 @@ def explain(payload: dict) -> dict:
     _guard(_AI_WINDOW)
     if not _CHAT_SLOTS.acquire(blocking=False):
         raise GatewayError(429, "busy")
+    last_error: GatewayError | None = None
     try:
-        data = _post(config, "/chat/completions", {
-            "model": config.chat_models[0], "stream": False, "temperature": 0.3,
-            "max_completion_tokens": 600, "thinking": {"type": "disabled"},
-            "messages": [
-                {"role": "system", "content": _EXPLAIN_PROMPT},
-                {"role": "user", "content": json.dumps({
-                    "lesson_id": lesson_id, "step": payload["step"], "state": state,
-                    "chosen": chosen, "answer": answer, "cause": cause,
-                }, ensure_ascii=False)},
-            ],
-        })
+        for model in config.chat_models:
+            try:
+                texts = _explain_once(
+                    config, model, lesson_id, payload["step"], state, chosen, answer, cause)
+            except GatewayError as error:
+                last_error = error
+                if error.status == 429 or error.code not in _EXPLAIN_FALLBACK_CODES:
+                    raise
+                continue
+            return {"status": "ok", **texts, "model": model}
     finally:
         _CHAT_SLOTS.release()
-    value = _json_object(_content(data))
-    if set(value) != {"explanation", "hint"}:
-        raise GatewayError(502, "provider_invalid_response")
-    texts = {}
-    for name in ("explanation", "hint"):
-        text = value[name]
-        if not isinstance(text, str) or not text.strip() or len(text.strip()) > EXPLAIN_TEXT_CHARS or "```" in text:
-            raise GatewayError(502, "provider_invalid_response")
-        texts[name] = text.strip()
-    return {"status": "ok", **texts, "model": config.chat_models[0]}
+    assert last_error is not None
+    raise last_error
 
 
 def embedding(payload: dict) -> dict:

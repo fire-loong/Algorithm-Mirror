@@ -2,7 +2,18 @@
 
 本文件是后续协作的状态入口。本阶段开发从 `ecb825e` 开始，云端迁移前基线为 `385a607`；`main` 已推送到两个远程仓库。源码、验证指南和当前构建产物优先于历史计划。
 
-## 最新交接 · 云端网关部署（2026-12-24）
+## 最新交接 · MaaS 换号切模与网关 1.2（2026-12-24）
+
+- 旧讯飞 MaaS 账号额度 / 订单失效（`11200 no valid authorization`），依据仓库外的 `maas_models.json` 改用新账号凭据并先做真实调用实测：文本可用 `xopdeepseekv4flash0731`、`spark-x2.6-4b`、`spark-x2.6-1.7b`，视觉仅 `xopdeepseekocr`；清单中的 `xophunyuanocr`、`xoppaddleocrv16`、embedding / reranker 模型与旧 key 在新账号下仍为 403（未订购）。`spark-x2.6` / `spark-x2.6-4b` 经 image_url 实测为纯文本模型，不能识图。
+- 服务端默认模型切换：`server/model_gateway.py` 主模型与讲解 / 诊断模型改为 `xopdeepseekv4flash0731`，两个 spark 模型作为讲解备选；`server/model_diagnosis.py` 的 `MAAS_DEFAULT_MODEL` 与 `server/.env.example`、`docs/diagnosis.md` 同步。`model.json`（git 未跟踪，600 权限，含新 key 与模型目录）只在本地与服务器 `/opt/algorithm-mirror-gateway/model.json` 保存，不进仓库。
+- OCR 质量修正（实测驱动）：`xopdeepseekocr` 在冗长转写指令下会幻觉扩写，`temperature=0` 长指令甚至整句复读到 `max_tokens`；改为最短指令「识别图片中的文字，只输出原文。」+ `temperature=0` + `max_tokens=4096`（8192 触发 `10012`），两张合成题面图各 2 次均完整命中、约 0.6–1.0s。新增 `_degenerate_ocr()` 复读守卫，命中复读返回 502 `provider_invalid_response`，不把循环文本当识别结果。
+- 讲解稳定性加固：`/ai/explain` 保持客户端契约要求的严格两键 JSON（多余字段仍判无效），但在主模型返回无效 JSON / 被拒（403 类）时按白名单顺序自动换 `spark-x2.6-4b`、`spark-x2.6-1.7b` 重试；限流（429）、超时（504）、连接错误不换模型，避免耗尽 Android 端 12s 读预算。`_json_object` 额外容忍 JSON 外的开场白 / 结束语。
+- 验证：`python -m pytest tests -q` 为 **89 passed、11 skipped**（新增 6 个网关单测）；`RUN_LIVE_MODEL_TEST=1` 在线测试 2 passed。本地网关 10 次 `/ai/explain` 全部通过严格校验（2.5–4.1s，均为主模型），2 次 `/ai/ocr` 约 0.9s。
+- 云服务器 39.105.133.59：仅重建 `algorithm-mirror-gateway` 一个容器，当前镜像 `algorithm-mirror-gateway:1.2`（端口 18080、`--restart unless-stopped`、`--env-file gateway.env`、只读挂载 `model.json` 均不变）；旧 1.1 容器停后改名 `am-gateway-rollback-20261224-185842` 保留，更早的 1.0 回滚容器 `am-gateway-rollback-20261224-183917` 与全部备份、1.0/1.1 镜像未动；部署前快照在 `/opt/algorithm-mirror-gateway/backups/20261224-185842/`。其他项目容器（8080/8081/8090/8720 等）镜像与运行状态未被本次操作改变（仿真平台栈在本次部署前约 2 分钟由其自身流程重启，非网关操作所致），部署后本机四端口仍均为 200。
+- 公网复测 `http://39.105.133.59:18080`：`/health` 200；`/diagnosis?use_model` 200 且 `source=model`、`model_status=used`、模型 `xopdeepseekv4flash0731`（约 2.2–2.5s）；公网 10 次 `/ai/explain` 全部成功（2.8–4.0s，无 502）；2 次 `/ai/ocr` 约 0.8–1.0s。
+- 仍未做：HTTPS（无域名 / 证书，Trial 包仍需 HTTPS）；网关公网尚无客户端鉴权 / 配额（沿用既有进程级限流，暴露风险见文末「当前剩余事项」）；服务器上两个停止的回滚容器暂保留观察，稳定后可手动 `docker rm`；OCR 结论仅来自两张合成题面样本，真实拍照准确率未评估；`/ai/image` 星火图像 WSS 通道本次未改动也未打通。
+
+## 前序交接 · 云端网关首次部署（2026-12-24）
 
 - 部署到 39.105.133.59（Alibaba Cloud Linux 3，宿主机已有 5 个运行中容器占用 8080 / 8081 / 8090 / 8720）。做法：把 `server/` 与 `shared/*.json` 连同启动脚本打包，用宿主机已有 `python:3.11-slim` 镜像构建 `algorithm-mirror-gateway:1.0`，容器名 `algorithm-mirror-gateway`，映射 `18080`，`--restart unless-stopped`；未改动其他容器、端口与系统配置，既有容器 uptime 未变。
 - 公网已通：安全组放行 TCP 18080 后，本机 `curl http://39.105.133.59:18080/health` 返回 200 与 `{"status":"正常","service":"算法镜"}`；未知路径 404；`/diagnosis` 用 `tests/test_health.py` 的示例载荷返回 200 且 `source` 为 `rules`。
@@ -184,7 +195,7 @@
 
 2026-12-19 已在 V2352A / Android 16 完成[云端迁移真机验收](device-cloud-acceptance.md)：核心算法、16 课目录、代表性微课、图片 / PDF / 相机、OCR 校对保存与课程跳转、错答讲解、网关失败降级、Trial 明文拦截、320 dp / 1.5 倍字体 / 横竖屏和性能均通过，阻断级问题为 0。真机发现的讲解断网文案和首页离线描述已修复并复测。
 
-另经本地网关对真实 MaaS 完成中文合成题面 OCR 联调：`xophunyuanocr` 内容最完整，`xoppaddleocrv16` 可用，`xopdeepseekocr` 出现多余说明与符号误读。默认模型为 `xophunyuanocr`，记录见[识别记录](ocr-evaluation.md)。样本不代表准确率，识别结果仍需校对。
+另经本地网关对真实 MaaS 完成中文合成题面 OCR 联调：`xophunyuanocr` 内容最完整，`xoppaddleocrv16` 可用，`xopdeepseekocr` 出现多余说明与符号误读。默认模型为 `xophunyuanocr`，记录见[识别记录](ocr-evaluation.md)。样本不代表准确率，识别结果仍需校对。（2026-12-24 换新 MaaS 账号后 `xophunyuanocr` / `xoppaddleocrv16` 均未订购返回 403，唯一可用视觉模型为 `xopdeepseekocr`，配合最短指令与 `temperature=0` 后两张合成样本均完整命中；当前默认与实测见文首最新交接，旧账号下的模型评价仅作历史记录。）
 
 尚未验证或尚未完成：生产 HTTPS 网关部署；多场景真实题面准确率基准和其他品牌 / Android 版本兼容性；图像 WebSocket（仍为 401 签名不匹配）。网关当前没有客户端鉴权，不能直接暴露到公网；上传确认弹窗还未说明 MaaS 服务商。学生试用人数保持 0。
 

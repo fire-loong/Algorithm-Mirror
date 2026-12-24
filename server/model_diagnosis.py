@@ -15,7 +15,7 @@ from .diagnosis import Diagnosis
 _RESPONSES_URL = "https://api.openai.com/v1/responses"
 _MAAS_CHAT_URL = "https://maas-api.cn-huabei-1.xf-yun.com/v2/chat/completions"
 DEFAULT_MODEL = "gpt-5.4-mini"
-MAAS_DEFAULT_MODEL = "spark-x2.6"
+MAAS_DEFAULT_MODEL = "xopdeepseekv4flash0731"
 _MAX_RESPONSE_BYTES = 65536
 _TIMEOUT_SECONDS = 8
 _ACTIVE_REQUESTS = BoundedSemaphore(2)

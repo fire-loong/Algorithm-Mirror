@@ -2,6 +2,17 @@
 
 本页保留项目里程碑和可追溯证据摘要，避免重复操作手册与测试细节。阶段功能以源码为准，复验步骤见[Android 验收指南](android-verification.md)、[课程操作说明](courses.md)、[工程验收](engineering-acceptance.md)和[C++ 验证说明](cpp-verification.md)。完整变更可从 Git 提交历史追溯。
 
+## 2026-12-24 · 切换讯飞 MaaS 新账号模型并发布网关 1.2
+
+- **起因与凭据实测**：旧 MaaS key 调用返回 `11200`（账号无有效订单 / 额度不足）。按仓库外 `maas_models.json` 的新 key 先做真实调用探测：文本模型 `xopdeepseekv4flash0731`、`spark-x2.6-4b`、`spark-x2.6-1.7b` 与视觉模型 `xopdeepseekocr` 可用；`xophunyuanocr`、`xoppaddleocrv16`、`xop3qwen8bembedding`、`xop3qwen8breranker` 与旧 key 在新账号下均为 403（未订购）。`spark-x2.6` / `spark-x2.6-4b` 传 image_url 返回“纯文本模型无法读取图片”，确认视觉只能走 `xopdeepseekocr`。
+- **默认模型切换**：`server/model_gateway.py` 的 `CHAT_MODELS` 改为 `(xopdeepseekv4flash0731, spark-x2.6-4b, spark-x2.6-1.7b)`、`OCR_MODELS` 改为 `(xopdeepseekocr,)`，OCR 质量偏好表保留旧顺序并与白名单取交集；`server/model_diagnosis.py` 的 `MAAS_DEFAULT_MODEL`、`server/.env.example`、`docs/diagnosis.md` 同步为 `xopdeepseekv4flash0731`。未跟踪的 `model.json`（600）写入新 key 与新模型目录，星火图像 WSS 独立凭据保留不动。
+- **OCR 提示词与参数（实测驱动）**：对两张合成算法题面图做对照，长转写指令会诱发 `xopdeepseekocr` 幻觉扩写，`temperature=0` 长指令下出现整句复读直到 4096 上限；最短指令「识别图片中的文字，只输出原文。」+ `temperature=0` 在两图各 2 次中 4/4 完整命中中文、`10^5`、`<=`、代码缩进与复杂度，延迟约 0.6–1.0s。`max_tokens` 保持 4096（实测 8192 触发 HTTP 500 / code 10012）。
+- **网关健壮性**：新增 `_degenerate_ocr()` 按句读 / 换行统计长度 ≥8 的重复片段，同片段出现 ≥5 次判为复读并返回 502 `provider_invalid_response`，避免把循环文本当结果；`explain()` 重构为 `_explain_once()` + 白名单顺序 fallback，主模型返回无效严格 JSON（含多余字段）或 `provider_rejected`（403 类）时自动换两个 spark 备选，429 / 504 / 连接错误不重试，保护 Android 端 12s 读预算；`_json_object()` 在直接解析失败后截取最外层 `{...}` 再试一次，容忍 JSON 外的开场白 / 结束语，严格两键契约与既有 400/502 测试不变。
+- **测试**：`python -m pytest tests -q` 89 passed、11 skipped（新增复读检测、OCR 复读拒绝、explain 备选切换、429/超时不重试、JSON 外壳提取共 6 个用例，并给既有 OCR 请求用例补 `temperature=0` 与提示词断言）；`RUN_LIVE_MODEL_TEST=1` 下 `tests/test_model_live.py` 2 passed。本地起真实网关，`/ai/explain` 连续 10 次全部通过严格校验（2.5–4.1s，均命中主模型），`/ai/ocr` 2 次约 0.9s，`/diagnosis?use_model` 为 `source=model`、`model_status=used`。
+- **部署 1.2（不影响其他项目）**：打包仓库当前 `server/` + `shared/` + `serve.py` + `Dockerfile`（21 个文件，不含测试与 `.local`），在服务器构建 `algorithm-mirror-gateway:1.2`；部署前快照 `backups/20261224-185842/`（ps、inspect、旧 model.json、旧 gateway.env）。切换时仅 `docker stop/rename/run` 网关容器：旧 1.1 改名为停止态 `am-gateway-rollback-20261224-185842`，新容器沿用 `-p 18080:18080 --restart unless-stopped --env-file ... -v model.json:ro`，健康检查失败自动回滚；1.0 回滚容器、1.0/1.1 镜像、全部备份与其他容器均未改动。
+- **公网复测**：`http://39.105.133.59:18080/health` 200；`/diagnosis?use_model` 200 且 `source=model`、`model_status=used`、模型 `xopdeepseekv4flash0731`（约 2.2–2.5s）；公网连续 10 次 `/ai/explain` 全部 200（2.8–4.0s，无 502，全部主模型）；2 次 `/ai/ocr` 约 0.8–1.0s；服务器本机 8080 / 8081 / 8090 / 8720 仍均 200，其他容器镜像与状态前后对比无变化。
+- **遗留**：HTTPS 与客户端鉴权 / 配额仍未做（无域名 / 证书；网关目前只有进程级限流）；两个停止的回滚容器暂留观察；OCR 质量结论仅基于两张合成样本；`/ai/image` WSS 通道维持原状。
+
 ## 2026-12-24 · 云端网关部署到 39.105.133.59
 
 - **环境勘察**：Alibaba Cloud Linux 3、Python 3.6.8（低于 `dataclasses` / `ThreadingHTTPServer` 所需版本）、systemd 239、无 nginx、Docker 26.1.3；宿主机已有 5 个容器占用 8080 / 8081 / 8090 / 8720，本地已有 `python:3.11-slim` 镜像。

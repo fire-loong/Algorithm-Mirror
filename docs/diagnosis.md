@@ -28,7 +28,7 @@
 | `MODEL_PROVIDER` | 凭据环境变量 | 可选模型变量 | 默认模型 |
 | --- | --- | --- | --- |
 | `openai`（默认） | `MODEL_API_KEY` | `MODEL_NAME` | `gpt-5.4-mini` |
-| `xfyun-maas` | `MAAS_API_KEY` | `MAAS_MODEL_NAME` | `spark-x2.6` |
+| `xfyun-maas` | `MAAS_API_KEY` | `MAAS_MODEL_NAME` | `xopdeepseekv4flash0731`（2026-12-24 起；备选 `spark-x2.6-4b` / `spark-x2.6-1.7b`） |
 
 将 `MAAS_API_KEY` 设为平台密钥本身，服务会添加请求头。讯飞通过 Chat Completions 返回候选 JSON 并由现有本地验证器检查。关闭深度思考以给短格式诊断留出预算。当前模型实测范围见 [讯飞接口验收](spark-verification.md)。[讯飞 Chat 协议](https://maas.xfyun.cn/document/guide/3%E3%80%81API%20%E6%8E%A5%E5%8F%A3/3.1%20%E6%98%9F%E7%81%AB%E6%A8%A1%E5%9E%8B%20API/3.1.1%20Chat.html)
 
