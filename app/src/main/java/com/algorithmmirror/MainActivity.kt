@@ -40,6 +40,7 @@ import com.algorithmmirror.experiment.InterviewDraft
 import com.algorithmmirror.experiment.LearningStore
 import com.algorithmmirror.experiment.LoopCondition
 import com.algorithmmirror.experiment.PathKind
+import com.algorithmmirror.experiment.PathEntry
 import com.algorithmmirror.experiment.PathTask
 import com.algorithmmirror.experiment.Replay
 import com.algorithmmirror.experiment.ReviewProgress
@@ -234,11 +235,16 @@ private fun MirrorApp(
     }
 
     fun openPathTask(task: PathTask) {
-        if (task.kind == PathKind.REVIEW && task.lesson in pathDue) {
-            openReview()
-            reviewLessonId = task.lesson.id
-        } else {
-            openLesson(task.lesson)
+        when (pathEntry(task, task.lesson in pathDue)) {
+            PathEntry.REVIEW -> {
+                openReview()
+                reviewLessonId = task.lesson.id
+            }
+            PathEntry.PRACTICE -> {
+                openLesson(task.lesson)
+                practiceFocus = task.lesson.id
+            }
+            PathEntry.LESSON -> openLesson(task.lesson)
         }
     }
 
@@ -307,6 +313,8 @@ private fun MirrorApp(
                     onExperiment = ::openExperiment,
                     onBack = { lessonId = null },
                     backLabel = if (catalogOpen) "‹ 课程目录" else "‹ 首页",
+                    focusPractice = practiceFocus == activeLesson.id,
+                    onFocusHandled = { practiceFocus = null },
                 )
             } else if (entry == null && catalogOpen) {
                 CourseCatalog(

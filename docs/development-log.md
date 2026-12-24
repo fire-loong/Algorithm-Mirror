@@ -2,6 +2,17 @@
 
 本页保留项目里程碑和可追溯证据摘要，避免重复操作手册与测试细节。阶段功能以源码为准，复验步骤见[Android 验收指南](android-verification.md)、[课程操作说明](courses.md)、[工程验收](engineering-acceptance.md)和[C++ 验证说明](cpp-verification.md)。完整变更可从 Git 提交历史追溯。
 
+## 2026-12-24 · 阶段 L 补测：安装自动化与路径直达修复
+
+- **安装摩擦**：扩展 `tools/install_apk.py`，自动点击 vivo 的「重新安装」「继续安装」并勾选风险确认复选框，adb 路径按 `ANDROID_HOME` / `.local/sdk` / PATH 解析，安装后恢复 `verifier_verify_adb_installs`，卡在「正在安装」时重试一次。同版本重装与卸载后重装均由脚本完成。
+- **真机发现的缺陷**：今日路径的「继续练习 / 错因」任务点击后停在课程顶部，未按 `pathEntry` 直接进入步骤练习。`MainActivity.openPathTask` 改用 `pathEntry`；`CourseLessonScreen` 新增 `focusPractice` / `onFocusHandled`，在技能面板 `onGloballyPositioned` 取得偏移后滚动，`LearningPage` 支持外部 `ScrollState`。复测点击任务直接停在「技能 · 闭区间边界 / 步骤练习 · 1 / 9」。
+- **路径语义复测**：二分查找标「没掌握」后排第一并显示对应理由；改「继续练习」后理由与顺序保持。
+- **跨日重建**：用 `run-as` 把 Trie 复习记录的 `due_day` 改为前一日并重启，首页「到期复习 · 1 项」、路径第一条为 Trie 到期复习。
+- **复习判分**：答错显示解释与「本次答错，安排明天再复习。」，评「仍不熟」后「已记录，下次复习 2026-12-25。」并清空到期队列。
+- **课程抽查**：栈、队列、冒泡、链表、树、最小堆、并查集、0-1 背包、LCS 的步骤练习首帧、伪代码与回退/重置按钮正常；此前已测 Trie、KMP、单调队列、二分查找。
+- **验证**：Debug / Trial 各 208 项 JVM 测试、Lint 各 0 错误 1 条既有提示、`verify_mobile.py` 通过 28 门课程审计；Debug SHA-256 `8794ab09…9d7b4706`（11,018,919 字节），Trial `a7b34b2f…d041b46b`（7,476,682 字节）。
+- **未验**：KMP / Trie 剩余场景与课程内检查题完整判分、其余课程完整走步、TalkBack 人工听读。
+
 ## 2026-12-24 · 阶段 L 真机验收与 KMP 预测按钮修复
 
 - **设备接通**：vivo V2352A / Android 16（1260×2800，560 dpi ≈ 360 dp）经无线 adb 安装正式 Debug 包。

@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -116,11 +118,24 @@ internal fun CourseLessonScreen(
     onExperiment: (CourseExperiment) -> Unit,
     onBack: () -> Unit,
     backLabel: String,
+    focusPractice: Boolean = false,
+    onFocusHandled: () -> Unit = {},
 ) {
     androidx.compose.runtime.key(lesson.id) {
-        LearningPage("微课", backLabel, onBack) {
+        val scroll = androidx.compose.foundation.rememberScrollState()
+        var practiceOffset by remember { mutableStateOf<Int?>(null) }
+        androidx.compose.runtime.LaunchedEffect(focusPractice, practiceOffset) {
+            val target = practiceOffset
+            if (focusPractice && target != null) {
+                scroll.animateScrollTo((target - 24).coerceAtLeast(0))
+                onFocusHandled()
+            }
+        }
+        LearningPage("微课", backLabel, onBack, scroll) {
             LessonBody(lesson, attempt, onAttempt, onAnswer, onRelated, onExperiment)
-            SkillPanel(lesson, attempt, skill, onAttempt)
+            androidx.compose.foundation.layout.Box(
+                Modifier.onGloballyPositioned { practiceOffset = it.positionInParent().y.toInt() },
+            ) { SkillPanel(lesson, attempt, skill, onAttempt) }
         }
     }
 }

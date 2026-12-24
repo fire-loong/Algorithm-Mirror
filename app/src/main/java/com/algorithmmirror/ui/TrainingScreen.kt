@@ -161,6 +161,7 @@ internal fun LearningPage(
     title: String,
     backLabel: String,
     onBack: () -> Unit,
+    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     content: @Composable () -> Unit,
 ) {
     Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
@@ -174,7 +175,7 @@ internal fun LearningPage(
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.weight(1f).verticalScroll(scrollState).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) { content() }
         }
