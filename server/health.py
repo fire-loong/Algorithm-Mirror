@@ -8,6 +8,7 @@ from socket import SHUT_WR
 from time import monotonic
 from urllib.parse import urlsplit
 
+from .access import ClientGuard, Rejection
 from .diagnosis import assess
 from .interview import recommend_followup
 from .model_diagnosis import with_model
@@ -17,6 +18,16 @@ from .model_gateway import GatewayError, dispatch
 MAX_DIAGNOSIS_BYTES = 8192
 MAX_AI_BYTES = 16384
 MAX_OCR_BYTES = 4_600_000
+
+# 本地开发默认不配置 AM_CLIENT_TOKEN，鉴权关闭；生产经 gateway.env 注入令牌后启用。
+_default_guard: ClientGuard | None = None
+
+
+def get_guard() -> ClientGuard:
+    global _default_guard
+    if _default_guard is None:
+        _default_guard = ClientGuard.from_env()
+    return _default_guard
 
 
 class HealthHandler(BaseHTTPRequestHandler):
@@ -52,6 +63,10 @@ class HealthHandler(BaseHTTPRequestHandler):
             if len(body) != size:
                 raise ValueError("诊断记录不完整")
             payload = json.loads(body.decode("utf-8"))
+            rejection = self.client_guard().check(path, self.headers, self.client_address)
+            if rejection is not None:
+                self.send_guard_rejection(rejection, model_route=False)
+                return
             if path == "/interview-followup":
                 result = asdict(recommend_followup(payload))
             else:
@@ -92,6 +107,10 @@ class HealthHandler(BaseHTTPRequestHandler):
             payload = json.loads(body.decode("utf-8"))
             if not isinstance(payload, dict):
                 raise ValueError("object")
+            rejection = self.client_guard().check(path, self.headers, self.client_address)
+            if rejection is not None:
+                self.send_guard_rejection(rejection, model_route=True)
+                return
             result = dispatch(path, payload)
         except (json.JSONDecodeError, UnicodeError, RecursionError, ValueError):
             self.send_json(HTTPStatus.BAD_REQUEST, {"status": "error", "error": "invalid_json"})
@@ -132,6 +151,27 @@ class HealthHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def client_guard(self) -> ClientGuard:
+        # 测试可在 ThreadingHTTPServer 实例上挂 client_guard 注入隔离配置。
+        return getattr(self.server, "client_guard", None) or get_guard()
+
+    def send_guard_rejection(self, rejection: Rejection, *, model_route: bool) -> None:
+        if model_route:
+            self.send_json(
+                HTTPStatus(rejection.status),
+                {"status": "error", "error": rejection.code},
+            )
+            return
+        messages = {
+            "unauthorized": "客户端未授权",
+            "rate_limited": "请求过于频繁，请稍后再试",
+            "quota_exceeded": "今日云端体验额度已用完",
+        }
+        self.send_json(
+            HTTPStatus(rejection.status),
+            {"error": messages.get(rejection.code, "请求被拒绝")},
+        )
 
 
 if __name__ == "__main__":

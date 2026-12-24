@@ -5,6 +5,7 @@ plugins {
 }
 
 val cloudBaseUrl = (project.findProperty("cloudBaseUrl") as String?) ?: "http://127.0.0.1:8000"
+val cloudClientToken = (project.findProperty("cloudClientToken") as String?) ?: ""
 val verificationSuffix = project.findProperty("verificationSuffix") as String?
 
 android {
@@ -19,6 +20,8 @@ android {
         versionName = "0.1.0"
         buildConfigField("boolean", "LOCAL_TRIAL", "false")
         buildConfigField("String", "CLOUD_BASE_URL", "\"$cloudBaseUrl\"")
+        // 低权限客户端令牌，与服务端 AM_CLIENT_TOKEN 对应；默认空串用于本机开发。
+        buildConfigField("String", "CLOUD_CLIENT_TOKEN", "\"$cloudClientToken\"")
     }
 
     buildTypes {

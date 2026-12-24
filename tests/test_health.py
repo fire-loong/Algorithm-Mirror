@@ -6,13 +6,16 @@ import json
 import unittest
 from unittest.mock import patch
 
+from server.access import ClientGuard
 from server.health import HealthHandler
 from server.model_gateway import GatewayError
 
 
 @contextmanager
-def health_connection():
+def health_connection(guard=None):
     with ThreadingHTTPServer(("127.0.0.1", 0), HealthHandler) as server:
+        if guard is not None:
+            server.client_guard = guard
         thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
         host, port = server.server_address
@@ -130,3 +133,74 @@ class HealthTest(unittest.TestCase):
                 self.assertEqual(response.status, 413)
                 self.assertEqual(json.load(response), {"status": "error", "error": "request_too_large"})
         dispatch.assert_not_called()
+
+
+def permissive_guard(**overrides):
+    params = {
+        "ocr_per_minute": 100,
+        "ai_per_minute": 100,
+        "ocr_per_day": 1000,
+        "ai_per_day": 1000,
+        "daily_total": 10000,
+    }
+    params.update(overrides)
+    return ClientGuard({"trial-token"}, **params)
+
+
+class ClientAuthHealthTest(unittest.TestCase):
+    def test_health_stays_open_with_token_enabled(self):
+        with health_connection(permissive_guard()) as connection:
+            connection.request("GET", "/health")
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+
+    @patch("server.health.dispatch")
+    def test_ai_route_rejects_missing_and_wrong_token(self, dispatch):
+        for headers in (
+            {"Content-Type": "application/json"},
+            {"Content-Type": "application/json", "X-Client-Token": "nope"},
+        ):
+            with self.subTest(headers=headers), health_connection(permissive_guard()) as connection:
+                connection.request("POST", "/ai/ocr", b'{"image":"aGVsbG8="}', headers)
+                response = connection.getresponse()
+                self.assertEqual(response.status, 401)
+                self.assertEqual(json.load(response), {"status": "error", "error": "unauthorized"})
+        dispatch.assert_not_called()
+
+    @patch("server.health.dispatch")
+    def test_ai_route_accepts_valid_token_and_passes_headers(self, dispatch):
+        dispatch.return_value = {"status": "ok", "text": "拓扑排序", "model": "x"}
+        with health_connection(permissive_guard()) as connection:
+            connection.request(
+                "POST", "/ai/ocr", b'{"image":"aGVsbG8="}',
+                {"Content-Type": "application/json", "X-Client-Token": "trial-token"},
+            )
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(json.load(response), dispatch.return_value)
+
+    @patch("server.health.dispatch")
+    def test_ai_route_returns_quota_429_envelope(self, dispatch):
+        dispatch.return_value = {"status": "ok", "explanation": "a", "hint": "b"}
+        guard = permissive_guard(ai_per_minute=1)
+        with health_connection(guard) as connection:
+            headers = {"Content-Type": "application/json", "X-Client-Token": "trial-token"}
+            connection.request("POST", "/ai/explain", b"{}", headers)
+            first = connection.getresponse()
+            self.assertEqual(first.status, 200)
+            first.read()
+            connection.request("POST", "/ai/explain", b"{}", headers)
+            second = connection.getresponse()
+            self.assertEqual(second.status, 429)
+            self.assertEqual(json.load(second), {"status": "error", "error": "rate_limited"})
+
+    def test_diagnosis_requires_token_with_chinese_error(self):
+        payload = json.dumps({
+            "values": [5], "target": 5, "condition": "inclusive", "operations": [],
+            "tested_condition": None, "answers": {"direction_right": "left"},
+        })
+        with health_connection(permissive_guard()) as connection:
+            connection.request("POST", "/diagnosis", payload, {"Content-Type": "application/json"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 401)
+            self.assertEqual(json.load(response), {"error": "客户端未授权"})

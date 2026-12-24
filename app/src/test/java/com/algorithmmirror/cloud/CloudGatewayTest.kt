@@ -20,12 +20,14 @@ class CloudGatewayTest {
     fun setUp() {
         server = StubServer().also { it.start() }
         CloudGateway.baseUrl = "http://127.0.0.1:${server.port}"
+        CloudGateway.clientToken = "test-client-token"
     }
 
     @After
     fun tearDown() {
         server.close()
         CloudGateway.baseUrl = "http://127.0.0.1:8000"
+        CloudGateway.clientToken = ""
     }
 
     @Test
@@ -36,6 +38,32 @@ class CloudGatewayTest {
         assertTrue(result.text.contains("left"))
         assertEquals("""{"image":"aGVsbG8="}""", server.lastBody)
         assertEquals("application/json", server.lastContentType)
+        assertEquals("test-client-token", server.lastClientToken)
+    }
+
+    @Test
+    fun blankClientTokenIsNotSent() {
+        CloudGateway.clientToken = ""
+        server.reply("""{"status":"ok","text":"拓扑","model":"x"}""")
+        CloudGateway.ocr("aGVsbG8=")
+        assertEquals("", server.lastClientToken)
+    }
+
+    @Test
+    fun authAndQuotaCodesMapToActionableNotices() {
+        server.reply("""{"status":"error","error":"unauthorized"}""", status = 401)
+        val unauthorized = assertThrows(CloudException::class.java) { CloudGateway.ocr("aGVsbG8=") }
+        assertEquals("unauthorized", unauthorized.code)
+        assertTrue(cloudNotice(unauthorized.code).contains("授权"))
+        assertTrue(cloudExplainNotice(unauthorized.code).contains("授权"))
+
+        server.reply("""{"status":"error","error":"quota_exceeded"}""", status = 429)
+        val quota = assertThrows(CloudException::class.java) {
+            CloudGateway.explain("binary-boundary", 1, "s", "a", "b", "c")
+        }
+        assertEquals("quota_exceeded", quota.code)
+        assertTrue(cloudNotice(quota.code).contains("次数"))
+        assertTrue(cloudExplainNotice(quota.code).contains("次数"))
     }
 
     @Test
@@ -110,6 +138,7 @@ class CloudGatewayTest {
         @Volatile private var status = 200
         @Volatile var lastBody = ""
         @Volatile var lastContentType = ""
+        @Volatile var lastClientToken = ""
         val port: Int get() = socket.localPort
 
         fun start() = thread.start()
@@ -134,6 +163,9 @@ class CloudGatewayTest {
                             }
                             if (line.startsWith("Content-Type:", ignoreCase = true)) {
                                 lastContentType = line.substringAfter(':').trim()
+                            }
+                            if (line.startsWith("X-Client-Token:", ignoreCase = true)) {
+                                lastClientToken = line.substringAfter(':').trim()
                             }
                         }
                         val body = ByteArray(length)
