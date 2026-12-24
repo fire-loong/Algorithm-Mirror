@@ -64,8 +64,9 @@ internal fun KmpExercise(scenario: String, savedStep: Int, onStep: (Int, Int) ->
                 when (next.action) {
                     KmpAction.PI_SET -> {
                         LabCommand("pi[${next.i}] = ${next.j}") { onStep(step + 1, frames.lastIndex) }
-                        LabCommand("pi[${next.i}] = 0") {
-                            feedback = "前后缀已经匹配了 ${next.j} 个字符，直接写 0 会丢掉可复用的前缀。"
+                        LabCommand("pi[${next.i}] = ${if (next.j == 0) 1 else 0}") {
+                            feedback = if (next.j == 0) "没有可复用的相等前后缀，pi 应写 0，写 1 会凭空多出一段前缀。"
+                            else "前后缀已经匹配了 ${next.j} 个字符，直接写 0 会丢掉可复用的前缀。"
                         }
                     }
                     KmpAction.PI_FALLBACK -> {

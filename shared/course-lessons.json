@@ -986,7 +986,7 @@
         "sliding-window-distinct",
         "prefix-range-sum"
       ],
-      "estimatedMinutes": 4,
+      "estimatedMinutes": 3,
       "explanation": "pi[i] 是模式串 p[0..i] 的最长相等前后缀长度。构建时 i 扫描模式串、j 记录当前前后缀长度；p[i] 与 p[j] 失配就把 j 回退到 pi[j-1]，相等则 j 加一后写入 pi[i]。搜索阶段用同一套回退规则：文本与模式失配时只把 j 回退到 pi[j-1]，文本下标 i 不后退。当 j 等于模式长度说明命中，起点是 i − m + 1；随后把 j 设为 pi[j-1] 继续寻找重叠匹配。空文本、空模式以及模式长于文本都定义为没有匹配。",
       "interactionType": "KMP_MATCH",
       "check": {
