@@ -2,6 +2,14 @@
 
 本页保留项目里程碑和可追溯证据摘要，避免重复操作手册与测试细节。阶段功能以源码为准，复验步骤见[Android 验收指南](android-verification.md)、[课程操作说明](courses.md)、[工程验收](engineering-acceptance.md)和[C++ 验证说明](cpp-verification.md)。完整变更可从 Git 提交历史追溯。
 
+## 2026-12-24 · 云端网关部署到 39.105.133.59
+
+- **环境勘察**：Alibaba Cloud Linux 3、Python 3.6.8（低于 `dataclasses` / `ThreadingHTTPServer` 所需版本）、systemd 239、无 nginx、Docker 26.1.3；宿主机已有 5 个容器占用 8080 / 8081 / 8090 / 8720，本地已有 `python:3.11-slim` 镜像。
+- **部署方式（不影响既有项目）**：在 `.local/deploy` 组装 `server/` + `shared/*.json` + `serve.py`（把监听地址与端口改为环境变量，默认 `0.0.0.0:18080`）+ `Dockerfile`，打包上传到 `/opt/algorithm-mirror-gateway`，构建 `algorithm-mirror-gateway:1.0` 并以容器 `algorithm-mirror-gateway` 运行（`-p 18080:18080 --restart unless-stopped`）。未修改其他容器、端口、nginx 与系统配置；部署前后既有容器 uptime 未变。
+- **冒烟结果**：`/health` 返回 200 与 `{"status":"正常","service":"算法镜"}`；未知路径 404；`/diagnosis` 用 `tests/test_health.py` 的示例载荷返回 200 且 `source` 为 `rules`；`/ai/explain` 在无凭据时返回 400 `invalid_fields`，未回退到本地模型。
+- **外网未通**：本机 `curl http://39.105.133.59:18080/health` 超时。宿主机 firewalld 未启用、`iptables -S INPUT` 为 ACCEPT、端口监听在 `0.0.0.0:18080`，判断为阿里云安全组未放行，需要在控制台添加 TCP 18080 入方向规则后才能从公网访问。
+- **尚未配置**：模型凭据（`model.json` 或 `MAAS_*`）与 HTTPS 证书；Trial 包只接受 HTTPS 网关，当前仅有 HTTP。
+
 ## 2026-12-24 · 课程内检查题批量判分（脚本驱动真机触控）
 
 - **范围**：把「逐场景走完 + 实际作答检查题」的脚本扩展到 10 门课，逐课走到必做场景末步后点选选项，直到出现「作答正确 · 微课已完成」。完成课目与选项：前缀和「6」、差分「a[3] = 6，a[4] = 5」、插入排序「右移 4」、归并「左侧的 1」、快速分区「留在基准右侧区域」、DFS「返回到 B」、二叉树遍历「D → B → E → A → C」、滑动窗口「3」、0-1 背包「7」、单调栈「5、−1、4、−1、−1」。连同冒泡、KMP、Trie，共 13 门课完成整课判分。
