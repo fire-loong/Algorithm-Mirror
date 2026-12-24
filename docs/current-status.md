@@ -4,10 +4,11 @@
 
 ## 最新交接 · 云端网关部署（2026-12-24）
 
-- 部署到 39.105.133.59（Alibaba Cloud Linux 3，宿主机已有 5 个运行中容器占用 8080 / 8081 / 8090 / 8720）。做法：把 `server/` 与 `shared/*.json` 连同启动脚本打包，用宿主机已有 `python:3.11-slim` 镜像构建 `algorithm-mirror-gateway:1.0`，容器名 `algorithm-mirror-gateway`，映射 `18080`，`--restart unless-stopped`；未改动其他容器、端口与系统配置。
-- 容器内冒烟：`/health` 200（`{"status":"正常","service":"算法镜"}`）、未知路径 404、`/diagnosis` 200（`source: rules` 的规则报告）、`/ai/explain` 400 `invalid_fields`（未配置模型凭据，按设计不降级）。
-- 未通：从本机访问 `http://39.105.133.59:18080/health` 超时；宿主机 firewalld 未启用、iptables INPUT 为 ACCEPT、服务监听 0.0.0.0:18080，判断为阿里云安全组未放行该端口，需要在控制台加 TCP 18080 入方向规则。
-- 未配置：MaaS / 星火图像凭据（`model.json` 或 `MAAS_*` 环境变量）与 HTTPS 证书；Trial 包要求 HTTPS 网关，当前只有 HTTP。
+- 部署到 39.105.133.59（Alibaba Cloud Linux 3，宿主机已有 5 个运行中容器占用 8080 / 8081 / 8090 / 8720）。做法：把 `server/` 与 `shared/*.json` 连同启动脚本打包，用宿主机已有 `python:3.11-slim` 镜像构建 `algorithm-mirror-gateway:1.0`，容器名 `algorithm-mirror-gateway`，映射 `18080`，`--restart unless-stopped`；未改动其他容器、端口与系统配置，既有容器 uptime 未变。
+- 公网已通：安全组放行 TCP 18080 后，本机 `curl http://39.105.133.59:18080/health` 返回 200 与 `{"status":"正常","service":"算法镜"}`；未知路径 404；`/diagnosis` 用 `tests/test_health.py` 的示例载荷返回 200 且 `source` 为 `rules`。
+- 模型凭据：`model.json` 以 600 放在 `/opt/algorithm-mirror-gateway/model.json` 并只读挂进容器 `/app/model.json`；另用 600 的 `gateway.env`（`MODEL_PROVIDER=xfyun-maas`、`MAAS_API_KEY`、`MAAS_MODEL_NAME`）通过 `--env-file` 注入，未写入仓库。容器内 `load_config()` 显示 `configured=True`、`image_configured=True`。
+- 模型实测失败：`/diagnosis` 带 `use_model` 返回 `model_status` 为 `http_403`；直连 MaaS 得到 `11200 no valid authorization: the account lacks an active order, has insufficient quota, or the order is invalid`。是讯飞账号订单 / 额度问题，不是部署问题，需要到讯飞控制台订购或充值后再测。
+- 未配置：HTTPS（没有域名，也未申请证书）；Trial 包只接受 HTTPS 网关，当前只有 HTTP。
 
 ## 前序交接 · 课程内检查题批量判分（2026-12-24）
 

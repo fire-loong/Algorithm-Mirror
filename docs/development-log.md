@@ -7,8 +7,10 @@
 - **环境勘察**：Alibaba Cloud Linux 3、Python 3.6.8（低于 `dataclasses` / `ThreadingHTTPServer` 所需版本）、systemd 239、无 nginx、Docker 26.1.3；宿主机已有 5 个容器占用 8080 / 8081 / 8090 / 8720，本地已有 `python:3.11-slim` 镜像。
 - **部署方式（不影响既有项目）**：在 `.local/deploy` 组装 `server/` + `shared/*.json` + `serve.py`（把监听地址与端口改为环境变量，默认 `0.0.0.0:18080`）+ `Dockerfile`，打包上传到 `/opt/algorithm-mirror-gateway`，构建 `algorithm-mirror-gateway:1.0` 并以容器 `algorithm-mirror-gateway` 运行（`-p 18080:18080 --restart unless-stopped`）。未修改其他容器、端口、nginx 与系统配置；部署前后既有容器 uptime 未变。
 - **冒烟结果**：`/health` 返回 200 与 `{"status":"正常","service":"算法镜"}`；未知路径 404；`/diagnosis` 用 `tests/test_health.py` 的示例载荷返回 200 且 `source` 为 `rules`；`/ai/explain` 在无凭据时返回 400 `invalid_fields`，未回退到本地模型。
-- **外网未通**：本机 `curl http://39.105.133.59:18080/health` 超时。宿主机 firewalld 未启用、`iptables -S INPUT` 为 ACCEPT、端口监听在 `0.0.0.0:18080`，判断为阿里云安全组未放行，需要在控制台添加 TCP 18080 入方向规则后才能从公网访问。
-- **尚未配置**：模型凭据（`model.json` 或 `MAAS_*`）与 HTTPS 证书；Trial 包只接受 HTTPS 网关，当前仅有 HTTP。
+- **外网放行**：安全组添加 TCP 18080（来源 0.0.0.0/0）后，本机 `curl http://39.105.133.59:18080/health` 返回 200 与 `{"status":"正常","service":"算法镜"}`；只新增端口，未影响 8080 / 8081 / 8090 / 8720 上的既有容器。
+- **模型凭据接入**：`model.json` 以 600 权限放 `/opt/algorithm-mirror-gateway/model.json`，只读挂载到容器 `/app/model.json`（`load_config()` 返回 `configured=True`、`image_configured=True`）；另生成 600 的 `gateway.env`（`MODEL_PROVIDER=xfyun-maas`、`MAAS_API_KEY`、`MAAS_MODEL_NAME=spark-x2.6`）供 `/diagnosis` 的 `use_model` 分支使用，密钥不进仓库、不打印。
+- **模型实测失败**：`/diagnosis` 的 `model_status` 为 `http_403`；容器内直连 MaaS 得到 `11200 no valid authorization: the account lacks an active order, has insufficient quota, or the order is invalid`。判定为讯飞账号订单 / 额度问题，需要先在控制台订购或充值，再复测 `/ai/*` 与 `use_model`。
+- **尚未配置**：HTTPS（无域名与证书）；Trial 包只接受 HTTPS 网关。
 
 ## 2026-12-24 · 课程内检查题批量判分（脚本驱动真机触控）
 
